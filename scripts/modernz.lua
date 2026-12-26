@@ -4286,8 +4286,8 @@ local function glass_window_controls()
     local bw, bh, pad = 40, 32, 4
     local lo
     local ontop_active = user_opts.ontop_button and window_controls_enabled() and user_opts.ontop_in_topbar and state.ontop
-    -- one capsule: [pin] minimize maximize close
-    local count = (user_opts.window_controls and 3 or 0) + (ontop_active and 1 or 0)
+    -- one capsule: [pin] maximize close (minimize removed)
+    local count = (user_opts.window_controls and 2 or 0) + (ontop_active and 1 or 0)
     local box_w = count > 0 and (count * bw + 2 * pad) or 0
     local box_h = bh + 2 * pad
     local r = box_h / 2
@@ -4317,11 +4317,10 @@ local function glass_window_controls()
             x = x + bw
         end
         if user_opts.window_controls then
-            -- plain highlights, and a solid red one for close
-            wc_button("minimize", x, tinted(user_opts.windowcontrols_min_hover))
-            wc_button("maximize", x + bw, tinted(user_opts.windowcontrols_max_hover))
-            wc_button("close", x + 2 * bw, "{}")
-            elements["minimize"].hover_color, elements["maximize"].hover_color = nil, nil
+            -- maximize (resize) and close; minimize removed
+            wc_button("maximize", x, tinted(user_opts.windowcontrols_max_hover))
+            wc_button("close", x + bw, "{}")
+            elements["maximize"].hover_color = nil
             elements["close"].hover_alpha = 0x38
         end
     end
@@ -4391,8 +4390,7 @@ local function window_controls()
         end
 
         wc_button("close", third_geo, user_opts.windowcontrols_close_hover) -- Close: 🗙
-        wc_button("maximize", second_geo, user_opts.windowcontrols_max_hover) -- Maximize: 🗖/🗗
-        wc_button("minimize", first_geo, user_opts.windowcontrols_min_hover) -- Minimize: 🗕
+        wc_button("maximize", second_geo, user_opts.windowcontrols_max_hover) -- Maximize: 🗖/🗗 (minimize removed)
     end
 
     -- ontop button in top bar when ontop is active
