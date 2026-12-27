@@ -109,18 +109,18 @@ end
 
 function show_loaded(init)
     if DANMAKU.anime and DANMAKU.episode then
-        show_message("匹配内容：" .. DANMAKU.anime .. "-" .. DANMAKU.episode .. "\\N弹幕加载成功，共计" .. #COMMENTS .. "条弹幕", 3)
+        show_message("Matched: " .. DANMAKU.anime .. "-" .. DANMAKU.episode .. "\\NDanmaku loaded successfully, " .. #COMMENTS .. " comments", 3)
         if init then
-            msg.info(DANMAKU.anime .. "-" .. DANMAKU.episode .. " 弹幕加载成功，共计" .. #COMMENTS .. "条弹幕")
+            msg.info(DANMAKU.anime .. "-" .. DANMAKU.episode .. " danmaku loaded successfully, " .. #COMMENTS .. " comments")
         end
     else
-        show_message("弹幕加载成功，共计" .. #COMMENTS .. "条弹幕", 3)
+        show_message("Danmaku loaded successfully, " .. #COMMENTS .. " comments", 3)
     end
     mp.set_property_native(DANMAKU_COUNT, #COMMENTS)
 end
 
--- 获取指定时间的延迟
--- 返回该时间点之前所有延迟段的总和
+-- Get delay at specified time
+-- Return sum of all delay segments before this time point
 function get_delay_for_time(delay_segments, time)
     if not delay_segments or #delay_segments == 0 then return 0 end
 
@@ -144,9 +144,9 @@ end
 local function merge_delay_segments(segments)
     if not segments or #segments == 0 then return {} end
 
-    local NEAREST_THRESHOLD = 10  -- 最邻近段合并阈值
-    local MERGE_THRESHOLD = 30    -- 跨段合并阈值
-    local EPSILON = 1e-6          -- 判断接近 0 的阈值
+    local NEAREST_THRESHOLD = 10  -- Nearest-segment merge threshold
+    local MERGE_THRESHOLD = 30    -- Cross-segment merge threshold
+    local EPSILON = 1e-6          -- Threshold for near-zero
 
     table.sort(segments, function(a, b) return a.start < b.start end)
 
@@ -204,7 +204,7 @@ function parse_delay_input(text)
     if not text then return nil end
     local s = tostring(text):gsub("%s+", "")
     if s == "" then return nil end
-    -- XmYs 格式，允许负号在分钟部分
+    -- XmYs format, allows negative sign in minutes part
     local m, sec = string.match(s, "^(%-?%d+)m(%d+)s$")
     if m and sec then
         m = tonumber(m)
@@ -282,9 +282,9 @@ local function set_danmaku_delay(dly, time, specific_source)
     if specific_source then
         local source = DANMAKU.sources[specific_source]
         local source_delay = get_delay_for_time(source and source.delay_segments, time or 0)
-        show_message('设置弹幕源延迟: ' .. string.format("%.1f", source_delay + 1e-10) .. ' s')
+        show_message('Set danmaku source delay: ' .. string.format("%.1f", source_delay + 1e-10) .. ' s')
     else
-        show_message('设置弹幕延迟: ' .. string.format("%.1f", DELAY + 1e-10) .. ' s')
+        show_message('Set danmaku delay: ' .. string.format("%.1f", DELAY + 1e-10) .. ' s')
         mp.set_property_native(DELAY_PROPERTY, DELAY)
     end
 end
@@ -309,8 +309,8 @@ local function clear_source()
 
     load_danmaku(false)
 
-    show_message("已重置当前视频所有弹幕源更改", 3)
-    msg.verbose("已重置当前视频所有弹幕源更改")
+    show_message("Reset all danmaku source changes for the current video", 3)
+    msg.verbose("Reset all danmaku source changes for the current video")
 end
 
 function write_history(episodeid, api_server)
@@ -544,12 +544,12 @@ function save_danmaku(not_forced)
     local danmaku_out = get_save_danmaku_output(path, filename)
     if not danmaku_out or (not file_exists(danmaku_out)
     and not is_writable(danmaku_out)) then
-        show_message("此弹幕文件不支持保存至本地")
-        msg.warn("此弹幕文件不支持保存至本地")
+        show_message("This danmaku file cannot be saved locally")
+        msg.warn("This danmaku file cannot be saved locally")
     else
         if not_forced and file_exists(danmaku_out) then
-            show_message("已存在同名弹幕文件：" .. danmaku_out)
-            msg.info("已存在同名弹幕文件：" .. danmaku_out)
+            show_message("A danmaku file with the same name already exists: " .. danmaku_out)
+            msg.info("A danmaku file with the same name already exists: " .. danmaku_out)
             return
         else
             convert_danmaku_to_xml(danmaku_out)
@@ -626,11 +626,11 @@ function auto_load_danmaku(path, dir, filename, number)
                     playing_number = get_episode_number(filename)
                 end
                 if playing_number ~= nil then
-                    local x = playing_number - history_number --获取集数差值
-                    DANMAKU.episode = episode_number and string.format("第%s话", episode_number + x) or history_dir.episodeTitle
+                    local x = playing_number - history_number -- Get episode number difference
+                    DANMAKU.episode = episode_number and ("Episode " .. (episode_number + x)) or history_dir.episodeTitle
                     DANMAKU.api_server = history_api_server or nil
-                    show_message("自动加载上次匹配的弹幕", 3)
-                    msg.verbose("自动加载上次匹配的弹幕")
+                    show_message("Auto-loaded the last matched danmaku", 3)
+                    msg.verbose("Auto-loaded the last matched danmaku")
                     if history_id then
                         local tmp_id = tostring(x + history_id)
                         set_episode_id(tmp_id)
@@ -658,7 +658,7 @@ function init(path)
     local video = mp.get_property_native("current-tracks/video")
     local duration = mp.get_property_number("duration", 0)
     if not video or video["image"] or video["albumart"] or duration < 60 then
-        msg.info("不支持的播放内容（非视频）")
+        msg.info("Unsupported playback content (not a video)")
         return
     end
     if is_protocol(path) then
@@ -736,7 +736,7 @@ mp.register_script_message("danmaku-delay", function(...)
     local dly = parse_delay_input(delay_str)
     local time = time_str and tonumber(time_str)
     if type(dly) ~= "number" then
-        show_message("参数错误：缺少有效的延迟秒数", 3)
+        show_message("Invalid argument: missing valid delay in seconds", 3)
         return
     end
     if source_arg and source_arg ~= "nil" then
@@ -752,7 +752,7 @@ mp.register_script_message("show_danmaku_keyboard", function()
         toggle_danmaku_switch("on")
 
         if COMMENTS == nil then
-            show_message("加载弹幕初始化...", 3)
+            show_message("Initializing danmaku loading...", 3)
             set_danmaku_visibility(true)
             local path = mp.get_property("path")
             init(path)
@@ -761,7 +761,7 @@ mp.register_script_message("show_danmaku_keyboard", function()
             show_danmaku_func()
         end
     else
-        show_message("关闭弹幕", 2)
+        show_message("Danmaku off", 2)
         toggle_danmaku_switch("off")
         hide_danmaku_func()
     end

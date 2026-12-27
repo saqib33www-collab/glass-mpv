@@ -19,8 +19,8 @@ local function generateXSignature(url, time, appid, app_accept)
     return base64Hash
 end
 
--- 写入history.json
--- 读取episodeId获取danmaku
+-- Write history.json
+-- Read episodeId to fetch danmaku
 function set_episode_id(input, from_menu, api_server)
     from_menu = from_menu or false
     DANMAKU.source = "dandanplay"
@@ -54,12 +54,12 @@ function set_episode_id(input, from_menu, api_server)
     fetch_danmaku(episodeId, from_menu, selected_server)
 end
 
--- 回退使用额外的弹幕获取方式
+-- Fall back to extra danmaku fetch methods
 function get_danmaku_fallback(query)
     local function do_fallback()
         if options.fallback_server == "" then return end
         local url = options.fallback_server .. "/?ac=dm&url=" .. query
-        msg.verbose("尝试获取弹幕：" .. url)
+        msg.verbose("Fetching danmaku: " .. url)
 
         local args = make_danmaku_request_args("GET", url)
         if not args then return end
@@ -76,8 +76,8 @@ function get_danmaku_fallback(query)
             end
 
             if not data or not data["comments"] or data["count"] <= 1 then
-                msg.info("备用服务器无数据或返回格式不正确")
-                show_message("备用服务器无数据或返回格式不正确", 3)
+                msg.info("Fallback server returned no data or an invalid format")
+                show_message("Fallback server returned no data or an invalid format", 3)
                 return
             end
 
@@ -232,14 +232,14 @@ local function match_episode(animeTitle, bangumiId, episode_num, api_server)
 
     call_cmd_async(args, function(error, json)
         if error then
-            show_message("HTTP 请求失败，打开控制台查看详情", 5)
+            show_message("HTTP request failed; open the console for details", 5)
             msg.error(error)
             return
         end
 
         local data = utils.parse_json(json)
         if not data or not data.bangumi or not data.bangumi.episodes then
-            msg.info("无结果")
+            msg.info("No results")
             return
         end
 
@@ -259,7 +259,7 @@ local function match_anime()
     local anime_type = "tvseries"
     local title, season_num, episode_num = parse_title()
     if not episode_num then
-        msg.info("无法解析剧集信息")
+        msg.info("Could not parse episode information")
         return
     end
 
@@ -307,7 +307,7 @@ local function match_anime()
             local best_match, best_score = nil, -1
             local target_title = title
             if tonumber(season_num) > 1 then
-                target_title = title .. " 第" .. number_to_chinese(season_num) .. "季"
+                target_title = title .. " Season " .. season_num
             end
             for _, anime in ipairs(local_candidates) do
                 local animeTitle = tostring(anime.animeTitle or "")
@@ -315,10 +315,10 @@ local function match_anime()
                             :gsub("%s*%(.-%)%s*$", "")
                             :gsub("%s*【.-】.*$", "")
                 if animeTitle:match("第一[季部]") and tonumber(season_num) == 1 then
-                    target_title = title .. " 第一季"
+                    target_title = title .. " Season 1"
                 end
                 local score = jaro_winkler(target_title, animeTitle)
-                msg.debug(("候选: %s -> 相似度 %.3f"):format(animeTitle, score))
+                msg.debug(("Candidate: %s -> similarity %.3f"):format(animeTitle, score))
                 if score > best_score then
                     best_score = score
                     best_match = anime
@@ -326,7 +326,7 @@ local function match_anime()
             end
             if best_match and best_score >= 0.75 then
                 matched = true
-                msg.info(("模糊匹配选中: %s (score=%.2f)"):format(best_match.animeTitle, best_score))
+                msg.info(("Fuzzy match selected: %s (score=%.2f)"):format(best_match.animeTitle, best_score))
                 match_episode(best_match.animeTitle, best_match.bangumiId, episode_num, server)
                 if cancel_fn then pcall(cancel_fn) end
                 return
@@ -337,7 +337,7 @@ local function match_anime()
 
     local function final_cb()
         if not matched then
-            msg.info("没有找到合适的匹配结果")
+            msg.info("No suitable match found")
         end
     end
 
@@ -413,7 +413,7 @@ local function match_file(file_path, file_name, callback)
 
     local function final_cb()
         if not matched then
-            callback("没有匹配的剧集")
+            callback("No matching episode found")
         end
     end
 
@@ -424,8 +424,8 @@ end
 function fetch_danmaku_data(args, callback)
     call_cmd_async(args, function(error, json)
         if error then
-            show_message("获取数据失败", 3)
-            msg.error("HTTP 请求失败：" .. error)
+            show_message("Failed to fetch data", 3)
+            msg.error("HTTP request failed: " .. error)
             return
         end
         local data = utils.parse_json(json)
@@ -492,15 +492,15 @@ function handle_fetched_danmaku(data, url, from_menu)
             if DANMAKU.sources[url] == nil then
                 DANMAKU.sources[url] = {from = "api_server"}
             end
-            show_message("该集弹幕内容为空，结束加载", 3)
-            msg.verbose("该集弹幕内容为空，结束加载")
+            show_message("No danmaku for this episode; aborting load", 3)
+            msg.verbose("No danmaku for this episode; aborting load")
             return
         end
         save_danmaku_data(data["comments"], url, "api_server")
         load_danmaku(from_menu)
     else
-        show_message("无数据", 3)
-        msg.info("无数据")
+        show_message("No data", 3)
+        msg.info("No data")
     end
 end
 
@@ -508,8 +508,8 @@ end
 -- 通过danmaku api（url）+id获取弹幕
 function fetch_danmaku(episodeId, from_menu, api_server)
     local url = api_server .. "/api/v2/comment/" .. episodeId .. "?withRelated=true&chConvert=0"
-    show_message("弹幕加载中...", 30)
-    msg.verbose("尝试获取弹幕：" .. url)
+    show_message("Loading danmaku...", 30)
+    msg.verbose("Fetching danmaku: " .. url)
     local args = make_danmaku_request_args("GET", url)
 
     if args == nil then
@@ -558,11 +558,11 @@ end
 function add_danmaku_source_local(query, from_menu)
     local path = normalize(query)
     if not file_exists(path) then
-        msg.warn("无效的文件路径")
+        msg.warn("Invalid file path")
         return
     end
     if not (string.match(path, "%.xml$") or string.match(path, "%.json$")) then
-        msg.warn("仅支持弹幕文件")
+        msg.warn("Only danmaku files are supported")
         return
     end
 
@@ -580,8 +580,8 @@ end
 --通过输入源url获取弹幕库
 function add_danmaku_source_online(query, from_menu)
     set_danmaku_button()
-    show_message("弹幕加载中...", 30)
-    msg.verbose("尝试获取弹幕：" .. query)
+    show_message("Loading danmaku...", 30)
+    msg.verbose("Fetching danmaku: " .. query)
 
     local servers = get_api_server_list(options.api_server)
 
@@ -628,7 +628,7 @@ function add_danmaku_source_online(query, from_menu)
     local function final_cb()
         if not matched then
             -- 所有服务器都未返回有效弹幕，回退到备用服务器
-            msg.info("所有服务器均无有效弹幕，尝试备用服务器")
+            msg.info("No server returned valid danmaku; trying fallback server")
             get_danmaku_fallback(query)
         end
     end
@@ -672,7 +672,7 @@ end
 -- 通过文件前 16M 的 hash 值进行弹幕匹配
 function get_danmaku_with_hash(file_name, file_path)
     if type(MD5) ~= "table" or not MD5.sum then
-        msg.warn("MD5 模块不支持 Lua 5.1，回退到文件名匹配")
+        msg.warn("MD5 module does not support Lua 5.1; falling back to filename matching")
         match_anime()
         return
     end
@@ -706,7 +706,7 @@ function get_danmaku_with_hash(file_name, file_path)
             match_file(file_path, file_name, function(error)
                 if error then
                     msg.error(error)
-                    msg.info("尝试通过解析文件名获取弹幕")
+                    msg.info("Trying to fetch danmaku by parsing the filename")
                     match_anime()
                 end
             end)
@@ -726,7 +726,7 @@ function get_danmaku_with_hash(file_name, file_path)
         match_file(file_path, file_name, function(error)
             if error then
                 msg.error(error)
-                msg.info("尝试通过解析文件名获取弹幕")
+                msg.info("Trying to fetch danmaku by parsing the filename")
                 match_anime()
             end
         end)

@@ -1,14 +1,14 @@
 local mp = require("mp")
 local utils = require("mp.utils")
 
--- EQ 总开关状态 (默认开启)
+-- EQ master switch (enabled by default)
 local eq_enabled = false
 
--- 音频声道模式
--- auto   = 自动
--- stereo = 立体声
--- left   = 左声道
--- right  = 右声道
+-- Audio channel mode
+-- auto   = Auto
+-- stereo = Stereo
+-- left   = Left channel
+-- right  = Right channel
 local channel_mode = "auto"
 
 local channel_mode_labels = {
@@ -18,7 +18,7 @@ local channel_mode_labels = {
     right = "Right"
 }
 
--- 10 段 EQ 配置 (对应 FFmpeg equalizer 滤镜频率)
+-- 10-band EQ config (matches FFmpeg equalizer filter frequencies)
 local bands = {
     { label = "31.5", freq = "31.25", val = 0 },
     { label = "63",   freq = "62.5",  val = 0 },
@@ -33,30 +33,30 @@ local bands = {
 }
 
 -- ============================================================
--- 常用 EQ 预设 (增益单位 dB, 顺序对应 bands 10 段)
+-- Common EQ presets (gain in dB, order matches 10 bands)
 -- 31.5 / 63 / 125 / 250 / 500 / 1k / 2k / 4k / 8k / 16k
 -- ============================================================
 local presets = {
-    { name = "平直 Flat",         vals = {  0,   0,   0,   0,   0,   0,   0,   0,   0,   0 } },
-    { name = "流行 Pop",          vals = { -1,   2,   4,   5,   3,   0,  -1,  -1,   1,   2 } },
-    { name = "摇滚 Rock",         vals = {  5,   4,   2,   0,  -1,  -1,   1,   3,   4,   5 } },
-    { name = "爵士 Jazz",         vals = {  3,   2,   1,   2,  -1,  -1,   0,   1,   2,   3 } },
-    { name = "古典 Classical",    vals = {  4,   3,   2,   1,  -1,  -1,   0,   2,   3,   4 } },
-    { name = "舞曲 Dance",        vals = {  6,   5,   3,   0,   0,  -2,  -3,  -2,   1,   2 } },
-    { name = "嘻哈 Hip-Hop",      vals = {  5,   4,   2,   3,  -1,  -1,   1,  -1,   2,   3 } },
-    { name = "人声 Vocal",        vals = { -3,  -2,  -1,   1,   4,   5,   4,   2,   0,  -1 } },
-    { name = "低音增强 Bass",     vals = {  7,   6,   5,   3,   1,   0,   0,   0,   0,   0 } },
-    { name = "高音增强 Treble",   vals = {  0,   0,   0,   0,   0,   1,   3,   5,   6,   7 } },
-    { name = "响度 Loudness",     vals = {  6,   4,   0,  -1,  -2,  -1,   0,   2,   5,   6 } },
-    { name = "原声 Acoustic",     vals = {  3,   3,   2,   1,   1,   1,   2,   3,   3,   2 } },
-    { name = "金属 Metal",        vals = {  5,   4,   3,   0,  -2,  -1,   1,   3,   5,   6 } },
-    { name = "电子 Electronic",   vals = {  4,   3,   2,   0,  -2,   2,   1,   2,   4,   5 } },
+    { name = "Flat",          vals = {  0,   0,   0,   0,   0,   0,   0,   0,   0,   0 } },
+    { name = "Pop",           vals = { -1,   2,   4,   5,   3,   0,  -1,  -1,   1,   2 } },
+    { name = "Rock",          vals = {  5,   4,   2,   0,  -1,  -1,   1,   3,   4,   5 } },
+    { name = "Jazz",          vals = {  3,   2,   1,   2,  -1,  -1,   0,   1,   2,   3 } },
+    { name = "Classical",     vals = {  4,   3,   2,   1,  -1,  -1,   0,   2,   3,   4 } },
+    { name = "Dance",         vals = {  6,   5,   3,   0,   0,  -2,  -3,  -2,   1,   2 } },
+    { name = "Hip-Hop",       vals = {  5,   4,   2,   3,  -1,  -1,   1,  -1,   2,   3 } },
+    { name = "Vocal",         vals = { -3,  -2,  -1,   1,   4,   5,   4,   2,   0,  -1 } },
+    { name = "Bass Boost",    vals = {  7,   6,   5,   3,   1,   0,   0,   0,   0,   0 } },
+    { name = "Treble Boost",  vals = {  0,   0,   0,   0,   0,   1,   3,   5,   6,   7 } },
+    { name = "Loudness",      vals = {  6,   4,   0,  -1,  -2,  -1,   0,   2,   5,   6 } },
+    { name = "Acoustic",      vals = {  3,   3,   2,   1,   1,   1,   2,   3,   3,   2 } },
+    { name = "Metal",         vals = {  5,   4,   3,   0,  -2,  -1,   1,   3,   5,   6 } },
+    { name = "Electronic",    vals = {  4,   3,   2,   0,  -2,   2,   1,   2,   4,   5 } },
 }
 
--- 当前选中的预设索引 (nil = 自定义)
+-- Currently selected preset index (nil = custom)
 local current_preset = nil
 
--- 通过当前曲线反查匹配的预设 (允许 ±0.01 浮点误差)
+-- Match preset from current curve (allow ±0.01 float error)
 local function detect_preset()
     for i, p in ipairs(presets) do
         local match = true
@@ -71,18 +71,18 @@ local function detect_preset()
     return nil
 end
 
--- 配置文件存储路径解析 (使用 mpv 标准 expand-path 接口)
+-- Resolve config storage path (uses mpv standard expand-path)
 local CONFIG_PATH = mp.command_native({"expand-path", "~~/script-opts/equalizer-gui.json"})
 local ALT_CONFIG_PATH = mp.command_native({"expand-path", "~~/equalizer-gui.json"})
 
 local overlay = mp.create_osd_overlay("ass-events")
 local is_visible = false
 
--- 基准虚拟画布尺寸
+-- Base virtual canvas size
 local BASE_W = 1280
 local PANEL_W, PANEL_H = 680, 380
 
--- 预设下拉列表项高度与内边距
+-- Preset dropdown item height and padding
 local PRESET_ITEM_H = 22
 local PRESET_PAD = 4
 
@@ -96,16 +96,16 @@ local ui = {
 
 local mouse = { x = 0, y = 0, vx = 0, vy = 0, down = false }
 
--- 按钮组件配置 (添加 toggle 开关 + preset 下拉)
+-- Button component config (toggle switch + preset dropdown)
 local btns = {
-    reset  = { label = "重置 (Reset)", x = 0, y = 0, w = 110, h = 36, radius = 18 },
-    save   = { label = "保存 (Save)", x = 0, y = 0, w = 110, h = 36, radius = 18 },
+    reset  = { label = "Reset",        x = 0, y = 0, w = 110, h = 36, radius = 18 },
+    save   = { label = "Save",         x = 0, y = 0, w = 110, h = 36, radius = 18 },
     close  = { label = "✕",           x = 0, y = 0, w = 32,  h = 32, radius = 16 },
     toggle = { label = "",            x = 0, y = 0, w = 44,  h = 22, radius = 11 },
     preset = { label = "",            x = 0, y = 0, w = 160, h = 36, radius = 18 }
 }
 
--- ASS 颜色定义
+-- ASS color definitions
 local colors = {
     bg = "&H221C1C&",
     btn = "&H333333&",
@@ -113,14 +113,14 @@ local colors = {
     btn_border = "&H666666&",
     close_hover = "&H3333CC&",
     track = "&H111111&",
-    active = "&H53C531&",     -- 绿色
-    hover = "&H78FF55&",      -- 高亮绿
+    active = "&H53C531&",     -- green
+    hover = "&H78FF55&",      -- highlight green
     text = "&HAAAAAA&",
     text_hi = "&HFFFFFF&",
     line = "&H444444&"
 }
 
--- 获取当前声道模式对应的 pan 滤镜
+-- Get pan filter for current channel mode
 local function get_channel_filter()
     if channel_mode == "left" then
         return "pan=stereo|c0=c0|c1=c0"
@@ -130,7 +130,7 @@ local function get_channel_filter()
     return nil
 end
 
--- 应用音频 EQ + 声道模式到 mpv 引擎
+-- Apply audio EQ + channel mode to mpv engine
 local function apply_audio_eq()
     local codec = (mp.get_property("audio-codec-name") or ""):lower()
     local sample_rate_text = mp.get_property("audio-params/samplerate")
@@ -343,14 +343,14 @@ local function render()
 
     local ass = ""
 
-    -- 1. 弹窗背景底板
+    -- 1. Popup background panel
     local panel_path = draw_round_rect(px, py, PANEL_W, PANEL_H, 14)
     ass = ass .. string.format("{\\pos(0,0)\\an7\\p1\\1c%s\\1a&H0F&\\3c&H555555&\\bord2}%s{\\p0}\n", colors.bg, panel_path)
 
-    -- 2. 标题 (强制取消粗体和边框)
+    -- 2. Title (force no bold/border)
     ass = ass .. string.format("{\\pos(%d,%d)\\an7\\fs20\\1c%s\\b1\\bord0\\shad0} Equalizer{\\b0}\n", px + 20, py + 18, colors.text_hi)
 
-    -- 3. 关闭按钮
+    -- 3. Close button
     local close_hover = (mouse.vx >= btns.close.x and mouse.vx <= btns.close.x + btns.close.w and mouse.vy >= btns.close.y and mouse.vy <= btns.close.y + btns.close.h)
     local close_path = draw_round_rect(btns.close.x, btns.close.y, btns.close.w, btns.close.h, btns.close.radius)
     if close_hover then
@@ -359,7 +359,7 @@ local function render()
     ass = ass .. string.format("{\\pos(%d,%d)\\an5\\fs20\\1c%s\\b1\\bord0\\shad0}%s{\\b0}\n",
         btns.close.x + btns.close.w / 2, btns.close.y + btns.close.h / 2, close_hover and colors.text_hi or colors.text, btns.close.label)
 
-    -- 4. 胶囊开关
+    -- 4. Pill toggle
     local toggle_hover = (mouse.vx >= btns.toggle.x and mouse.vx <= btns.toggle.x + btns.toggle.w and mouse.vy >= btns.toggle.y and mouse.vy <= btns.toggle.y + btns.toggle.h)
     local pill_color, knob_color
     if eq_enabled then
@@ -376,7 +376,7 @@ local function render()
     local knob_path = draw_circle(knob_x, knob_y, 8)
     ass = ass .. string.format("{\\pos(0,0)\\an7\\p1\\1c%s\\bord0}%s{\\p0}\n", knob_color, knob_path)
 
-    -- 5. 刻度参考线
+    -- 5. Scale reference lines
     local line_y_15 = py + 75
     local line_y_m15 = py + PANEL_H - 95
     local line_y_0 = line_y_15 + (line_y_m15 - line_y_15) / 2
@@ -386,7 +386,7 @@ local function render()
     ass = ass .. string.format(line_fmt, colors.line, px + 45, line_y_0 - 1, px + PANEL_W - 45, line_y_0 - 1, px + PANEL_W - 45, line_y_0, px + 45, line_y_0)
     ass = ass .. string.format(line_fmt, colors.line, px + 45, line_y_m15 - 1, px + PANEL_W - 45, line_y_m15 - 1, px + PANEL_W - 45, line_y_m15, px + 45, line_y_m15)
 
-    -- 刻度文字
+    -- Scale labels
     ass = ass .. string.format("{\\pos(%d,%d)\\an6\\fs12\\1c%s\\b1\\bord0\\shad0}+15dB{\\b0}\n", px + 40, line_y_15, colors.text_hi)
     ass = ass .. string.format("{\\pos(%d,%d)\\an6\\fs12\\1c%s\\b1\\bord0\\shad0}-15dB{\\b0}\n", px + 40, line_y_m15, colors.text_hi)
 
@@ -436,7 +436,7 @@ local function render()
     local preset_bg = (preset_hover or ui.preset_open) and colors.btn_hover or colors.btn
     ass = ass .. string.format("{\\pos(0,0)\\an7\\p1\\1c%s\\3c%s\\bord1}%s{\\p0}\n", preset_bg, colors.btn_border, preset_path)
 
-    local preset_name = current_preset and presets[current_preset].name or "自定义 Custom"
+    local preset_name = current_preset and presets[current_preset].name or "Custom"
     ass = ass .. string.format("{\\pos(%d,%d)\\an5\\fs14\\1c%s\\bord0\\shad0}%s\n", btns.preset.x + btns.preset.w / 2 - 8, btns.preset.y + btns.preset.h / 2, colors.text_hi, preset_name)
 
     local aax = btns.preset.x + btns.preset.w - 18
@@ -488,7 +488,7 @@ local function apply_preset(idx)
     current_preset = idx
     apply_audio_eq()
     render()
-    mp.osd_message("EQ 预设: " .. p.name, 2)
+    mp.osd_message("EQ Preset: " .. p.name, 2)
 end
 
 local function check_hover_band()

@@ -10,8 +10,8 @@ local o = {
     max_title_length = 80,
     max_playlist_items = 0,
 }
-opts.read_options(o, 'dyn_menu')   -- 读取 script-opts/dyn_menu.conf
--- ... 其余代码原样不变
+opts.read_options(o, 'dyn_menu')   -- Read script-opts/dyn_menu.conf
+-- ... rest unchanged
 
 local menu_native = 'menu'               -- dll client name
 local menu_prop = 'user-data/menu/items' -- menu data property

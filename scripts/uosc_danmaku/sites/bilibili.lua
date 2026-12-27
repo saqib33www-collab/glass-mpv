@@ -64,12 +64,12 @@ local function get_bilibili_pagelist_args(bvid, aid)
 end
 
 local function resolve_bilibili_cid(path, callback)
-    -- 扩展支持：普通视频（BV/av）、番剧（ep）、课程（cheese）
+    -- Extended support: normal video (BV/av), bangumi (ep), course (cheese)
     local api_bangumi_season = "https://api.bilibili.com/pgc/view/web/season"
     local api_cheese_season = "https://api.bilibili.com/pugv/view/web/season"
 
     local q = path
-    -- 解析普通投稿视频
+    -- Parse regular uploaded video
     local bvid, aid, p = get_bilibili_id_and_page(q)
     if bvid or aid then
         local args = get_bilibili_pagelist_args(bvid, aid)
@@ -93,7 +93,7 @@ local function resolve_bilibili_cid(path, callback)
         return
     end
 
-    -- 番剧、番外等（含 ep）
+    -- Bangumi/specials (including ep)
     if q:find("bangumi/") and q:find("ep") then
         local epid = q:match("ep(%d+)") or q:match("ep(%d+)$")
         if not epid then
@@ -233,8 +233,8 @@ function load_danmaku_for_bilibili(path, callback)
             if resolved_cid then
                 download_bilibili_danmaku(path, resolved_cid, true, callback)
             else
-                show_message("获取哔哩哔哩视频cid失败", 3)
-                msg.error("获取哔哩哔哩视频cid失败")
+                show_message("Failed to get Bilibili video cid", 3)
+                msg.error("Failed to get Bilibili video cid")
                 callback(false)
             end
         end)

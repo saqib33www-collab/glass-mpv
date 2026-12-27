@@ -1,16 +1,16 @@
 -- open-in-browser.lua
--- 一个通过 script-message 在浏览器中打开自定义网址的 mpv 插件
+-- mpv script to open a custom URL in the browser via script-message
 
 local utils = require("mp.utils")
 
--- 核心功能：在系统默认浏览器中打开 URL
+-- Core: open URL in system default browser
 local function open_url(url)
     if not url or url == "" then
-        mp.msg.warn("没有提供要打开的 URL")
+        mp.msg.warn("No URL provided to open")
         return
     end
 
-    -- 构建系统命令
+    -- Build system command
     local command
     if package.config:sub(1,1) == "\\" then
         -- Windows
@@ -27,16 +27,16 @@ local function open_url(url)
     end
 
     if not command then
-        mp.msg.error("不支持的操作系统")
+        mp.msg.error("Unsupported operating system")
         return
     end
 
     -- 执行命令
     local result = utils.subprocess({ args = command, playback_only = false })
     if result.status == 0 then
-        mp.msg.log("info", "成功在浏览器中打开: " .. url)
+        mp.msg.log("info", "Opened in browser: " .. url)
     else
-        mp.msg.error("打开失败: " .. (result.error or "未知错误"))
+        mp.msg.error("Failed to open: " .. (result.error or "Unknown error"))
     end
 end
 

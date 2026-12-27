@@ -1,5 +1,5 @@
 -- ==============================================================================
--- visualizer.lua — 音频频谱可视化生成器
+-- visualizer.lua — audio spectrum visualizer
 -- ==============================================================================
 local options = require 'mp.options'
 local assdraw = require 'mp.assdraw'
@@ -9,7 +9,7 @@ local opts = { mode = "novideo", name = "avectorscope", quality = "medium", forc
 if not (mp.get_property("options/lavfi-complex", "") == "") then return end
 
 -- ==============================================================================
--- 通用常量
+-- Common constants
 -- ==============================================================================
 local GOLD       = "00A5C8"
 local GREY_WHITE = "E0E0E0"
@@ -17,7 +17,7 @@ local GREY       = "AAAAAA"
 local FONT       = "Arial"
 local WHITE      = "FFFFFF"
 
--- 固定 16:9 画布（与 lavfi 帧一致），避免全屏 16:10 时 ASS 非等比拉伸
+-- Fixed 16:9 画布（与 lavfi 帧一致），避免全屏 16:10 时 ASS 非等比拉伸
 local function quality_size(quality)
     if quality == "verylow" then return 640, 30
     elseif quality == "low" then return 960, 30
@@ -382,7 +382,7 @@ local function draw_avectorscope_original()
     ass:new_event(); ass:pos(info_center, meta_y)
     ass:append(string.format("{\\an5\\fn%s\\fs%d\\b0\\1c&H%s&\\1a&H00\\bord0\\shad0}%s", FONT, artist_size, GREY_WHITE, info))
 
-    -- 脚本分辨率固定 16:9，mpv 会等比 letterbox 到屏幕
+    -- 脚本分辨率Fixed 16:9，mpv 会等比 letterbox 到屏幕
     mp.set_osd_ass(w, h, ass.text)
 end
 
@@ -513,7 +513,7 @@ local function draw_avectorscope_cd()
     ta:new_event(); ta:pos(info_center, cyf)
     ta:append(string.format("{\\an5\\fn%s\\fs%d\\b0\\1c&H%s&\\1a&H00\\bord0\\shad0}%s", FONT, meta_fs, GREY_WHITE, info))
 
-    -- overlay 脚本分辨率固定 16:9，mpv 等比 letterbox
+    -- overlay 脚本分辨率Fixed 16:9，mpv 等比 letterbox
     cd_ring_overlay.res_x, cd_ring_overlay.res_y, cd_ring_overlay.data = w, h, ra.text
     cd_disc_overlay.res_x, cd_disc_overlay.res_y, cd_disc_overlay.data = w, h, da.text
     cd_text_overlay.res_x, cd_text_overlay.res_y, cd_text_overlay.data = w, h, ta.text
@@ -541,7 +541,7 @@ local visualizer_name_list = { "avectorscope", "avectorscope-cd", "showfreqs", "
 
 local function get_visualizer(name, quality)
     local w, fps = quality_size(quality)
-    local h = math.floor(w * 9 / 16)   -- 固定 16:9
+    local h = math.floor(w * 9 / 16)   -- fixed 16:9
     local spec_w, spec_h = w, math.floor(h * 0.45)
     local x, y = math.floor((w - spec_w) / 2), math.floor(h * 0.7 - spec_h / 2)
     if y < 0 then y = 0 end

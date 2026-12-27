@@ -2,9 +2,9 @@
 -- Persistent auto-skip intro/outro script
 -- Key: local files use their directory, network videos use the full URL
 -- Compatible with Windows / macOS / Linux
--- _ script-message-to skip_intro set-mark start       #menu: 标记 > 设置当前片头
--- _ script-message-to skip_intro set-mark end         #menu: 标记 > 设置当前片尾
--- _ script-message-to skip_intro clear-marks          #menu: 标记 > 清空当前标记
+-- _ script-message-to skip_intro set-mark start       #menu: Mark > Set intro
+-- _ script-message-to skip_intro set-mark end         #menu: Mark > Set outro
+-- _ script-message-to skip_intro clear-marks          #menu: Mark > Clear marks
 -- _ script-message-to skip_intro clear-all-marks      #menu: 标记 > 清空所有标记
 -- _ script-message-to skip_intro goto-mark start      #menu: 标记 > 跳到片头
 -- _ script-message-to skip_intro goto-mark end        #menu: 标记 > 跳到片尾

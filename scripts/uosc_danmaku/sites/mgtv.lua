@@ -3,7 +3,7 @@ local utils = require('mp.utils')
 
 local user_agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 
--- 解析多种 time 表示为秒数（支持数字、带小数、HH:MM:SS、MM:SS）
+-- Parse time values to seconds (number, decimal, HH:MM:SS, MM:SS)
 local function parse_mgtv_time(time_str)
     if time_str == nil then return 0 end
     if type(time_str) == 'number' then return time_str end
@@ -21,7 +21,7 @@ local function parse_mgtv_time(time_str)
     return 0
 end
 
--- 生成分段请求列表（每段以 ms 为单位的起点）
+-- Generate segment request list (each start in ms)
 local function generate_mgtv_segments(api_base, total_seconds, step_ms)
     local segments = {}
     local end_time_ms = math.floor(total_seconds * 1000)
@@ -31,7 +31,7 @@ local function generate_mgtv_segments(api_base, total_seconds, step_ms)
     return segments
 end
 
--- 构建通用 curl 请求参数
+-- Build common curl request args
 local function build_mgtv_curl_args(target_url)
     local args = {
         'curl', '-s', '-L', '--compressed',
@@ -84,13 +84,13 @@ function load_danmaku_for_mgtv(path, callback)
     callback = callback or function() end
     local url = path or mp.get_property('stream-open-filename', '')
     if not url or url == '' then
-        msg.error('mgtv: 无效的 url')
+        msg.error('mgtv: invalid URL')
         return
     end
 
     local cid, vid = extract_mgtv_ids(url)
     if not cid or not vid then
-        msg.error('mgtv: 无法解析 cid/vid: ' .. tostring(url))
+        msg.error('mgtv: could not parse cid/vid: ' .. tostring(url))
         return
     end
 
@@ -101,13 +101,13 @@ function load_danmaku_for_mgtv(path, callback)
 
     call_cmd_async(args, function(err, out)
         if err then
-            msg.error('mgtv: 请求 video/info 失败: ' .. tostring(err))
+            msg.error('mgtv: video/info request failed: ' .. tostring(err))
             callback(false)
             return
         end
         local data = utils.parse_json(out)
         if not data or data.code ~= 200 or not data.data or not data.data.info then
-            msg.info('mgtv: video/info 返回无效')
+            msg.info('mgtv: invalid video/info response')
             callback(false)
             return
         end
@@ -118,7 +118,7 @@ function load_danmaku_for_mgtv(path, callback)
         local segments = generate_mgtv_segments(api_danmaku_base, total_seconds, step)
 
         if #segments == 0 then
-            msg.info('mgtv: 未生成任何弹幕分段请求')
+            msg.info('mgtv: no danmaku segment requests generated')
             callback(false)
             return
         end

@@ -41,7 +41,7 @@ end
 
 local function unzip_overwrite(zip_file)
     local outpath = mp.get_script_directory()
-    -- 定义临时目录路径，用于安全更新
+    -- Temp directory path for safe update
     local tmpdir = utils.join_path(
         (platform == "windows" and (os.getenv("TEMP") or "C:\\Windows\\Temp") or "/tmp"),
         "uosc_update_" .. tostring(os.time())
@@ -49,10 +49,10 @@ local function unzip_overwrite(zip_file)
     
     local cmd_unzip = {}
 
-    msg.info("创建临时目录并解压: " .. tmpdir)
+    msg.info("Creating temporary directory and extracting: " .. tmpdir)
 
     if platform == "windows" then
-        -- PowerShell: Expand-Archive (会自动创建目标目录)
+        -- PowerShell: Expand-Archive (creates target dir automatically)
         local ps_script = string.format(
             "Expand-Archive -LiteralPath '%s' -DestinationPath '%s' -Force",
             escape_ps(zip_file),
@@ -73,8 +73,8 @@ local function unzip_overwrite(zip_file)
     })
 
     if not res or res.status ~= 0 then
-        msg.error("❌ 解压失败:\n" .. (res and (res.stdout .. res.stderr) or "未知错误"))
-        -- 清理残留的临时目录
+        msg.error("❌ Extraction failed:\n" .. (res and (res.stdout .. res.stderr) or "Unknown error"))
+        -- Clean up leftover temp directory
         if platform == "windows" then
             mp.command_native({
                 name = "subprocess",
@@ -86,7 +86,7 @@ local function unzip_overwrite(zip_file)
         return false
     end
 
-    msg.info("解压成功，准备替换旧目录...")
+    msg.info("Extraction successful; replacing old directory...")
 
     local cmd_swap = {}
     
@@ -113,30 +113,30 @@ local function unzip_overwrite(zip_file)
     })
 
     if not res_swap or res_swap.status ~= 0 then
-        msg.error("❌ 替换目录失败:\n" .. (res_swap and (res_swap.stdout .. res_swap.stderr) or ""))
+        msg.error("❌ Failed to replace directory:\n" .. (res_swap and (res_swap.stdout .. res_swap.stderr) or ""))
         return false
     end
 
-    msg.info("更新完成")
+    msg.info("Update complete")
     return true
 end
 
 function check_for_update()
     local latest_version, download_url = get_latest_release(repo)
     if not latest_version or not download_url then
-        show_message("❌ 无法获取最新版本信息")
-        msg.warn("❌ 无法获取最新版本信息")
+        show_message("❌ Could not retrieve latest version information")
+        msg.warn("❌ Could not retrieve latest version information")
         return
     end
 
     if not version_greater(latest_version, local_version) then
-        show_message("✅ 已是最新版本 ("..local_version..")")
-        msg.info("✅ 已是最新版本")
+        show_message("✅ Already on the latest version ("..local_version..")")
+        msg.info("✅ Already on the latest version")
         return
     end
 
-    show_message("⬇️ 发现新版本: " .. latest_version .. "，正在下载...")
-    msg.info("⬇️ 发现新版本: " .. latest_version .. "，地址: " .. download_url)
+    show_message("⬇️ New version found: " .. latest_version .. ", downloading...")
+    msg.info("⬇️ New version found: " .. latest_version .. ", URL: " .. download_url)
 
     local cmd = { "curl", "-L", "-o", zip_file, download_url }
     local res = mp.command_native({
@@ -147,21 +147,21 @@ function check_for_update()
         playback_only = false,
     })
     if not res or res.status ~= 0 then
-        show_message("❌ 下载失败！")
-        msg.warn("❌ 下载失败！")
+        show_message("❌ Download failed!")
+        msg.warn("❌ Download failed!")
         return
     end
 
-    show_message("📦 下载完成，开始解压覆盖...")
-    msg.info("📦 下载完成，开始解压覆盖...")
+    show_message("📦 Download complete; extracting and overwriting...")
+    msg.info("📦 Download complete; extracting and overwriting...")
 
     if unzip_overwrite(zip_file) then
         os.remove(zip_file)
-        show_message("✅ 更新成功！请重启 mpv 以应用更新，当前版本为：" .. latest_version)
-        msg.info("✅ 更新成功，当前版本为：" .. latest_version)
+        show_message("✅ Update successful! Restart mpv to apply; current version: " .. latest_version)
+        msg.info("✅ Update successful; current version: " .. latest_version)
     else
         os.remove(zip_file)
-        show_message("❌ 解压失败！请查看控制台日志")
-        msg.warn("❌ 解压失败！")
+        show_message("❌ Extraction failed! Check the console log")
+        msg.warn("❌ Extraction failed!")
     end
 end

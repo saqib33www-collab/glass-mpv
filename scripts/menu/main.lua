@@ -8,7 +8,7 @@ local function safe_dofile(file)
     end
 end
 
-local dir = mp.get_script_directory()   -- 返回 scripts/menu/
+local dir = mp.get_script_directory()   -- Returns scripts/menu/
 if not dir then
     mp.msg.error("Cannot get script directory")
     return

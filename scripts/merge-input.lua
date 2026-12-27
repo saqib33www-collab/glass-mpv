@@ -1,11 +1,11 @@
 -- merge-input.lua
--- 将 custom-input.conf 的内容合并到 input.conf，重复键由后者覆盖前者。
--- `_` 行按内容去重：完全相同的行不重复追加，内容不同的才追加。
--- 使用 `#rm_menu: 菜单路径` 删除匹配的菜单项，`*` 可匹配任意字符。
--- 例如：`_ ignore #rm_menu: 工具 > mpvnet 功能 > *`
--- 调用：
---   script-message merge-inputs               （带备份）
---   script-message merge-inputs-nobackup      （不备份）
+-- Merge custom-input.conf into input.conf; duplicate keys are overridden by the latter.
+-- Deduplicate `_` lines by content: identical lines are not appended again, different ones are.
+-- Use `#rm_menu: menu path` to remove matching menu items; `*` matches any characters.
+-- Example: `_ ignore #rm_menu: Tools > mpvnet features > *`
+-- Usage:
+--   script-message merge-inputs               (with backup)
+--   script-message merge-inputs-nobackup      (no backup)
 
 local mp = require 'mp'
 local msg = require 'mp.msg'
@@ -15,7 +15,7 @@ local MAIN_INPUT = "~~/input.conf"
 local EXTRA_INPUT = "~~/custom-input.conf"
 local BACKUP_SUFFIX = ".bak"
 
--- ===== 语言检测 =====
+-- ===== Language detection =====
 
 local function detect_language()
     for _, var in ipairs({"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"}) do
@@ -48,32 +48,32 @@ local function detect_language()
     return "en"
 end
 
--- ===== i18n 字符串表 =====
+-- ===== i18n strings =====
 
 local LANG = detect_language()
 
 local STR = {
     en = {
-        merge_failed_read_main   = "Merge failed: cannot read input.conf (%s)",
-        merge_failed_read_extra  = "Merge failed: cannot read custom-input.conf (%s)",
-        merge_failed_write_main  = "Merge failed: cannot write input.conf (%s)",
-        merge_done               = "Merge done: %d key(s) overwritten, %d key(s) added, %d menu item(s) changed, %d menu item(s) removed. Backup saved as %s",
-        merge_done_no_backup     = "Merge done: %d key(s) overwritten, %d key(s) added, %d menu item(s) changed, %d menu item(s) removed.",
-        overwritten_keys         = "Overwritten keys: ",
-        added_keys               = "Added keys: ",
-        changed_menus            = "Changed menu items: ",
+        merge_failed_read_main   = "Merge failed: could not read input.conf (%s)",
+        merge_failed_read_extra  = "Merge failed: could not read custom-input.conf (%s)",
+        merge_failed_write_main  = "Merge failed: could not write input.conf (%s)",
+        merge_done               = "Merge complete: overwrote %d key(s), added %d key(s), changed %d menu item(s), removed %d menu item(s). Backup saved as %s",
+        merge_done_no_backup     = "Merge complete: overwrote %d key(s), added %d key(s), changed %d menu item(s), removed %d menu item(s).",
+        overwritten_keys         = "Overwritten keys:",
+        added_keys               = "Added keys:",
+        changed_menus            = "Changed menu items:",
         script_loaded            = "merge-input.lua loaded. Press Ctrl+Shift+M to merge custom-input.conf into input.conf",
     },
     zh = {
-        merge_failed_read_main   = "合并失败：无法读取 input.conf (%s)",
-        merge_failed_read_extra  = "合并失败：无法读取 custom-input.conf (%s)",
-        merge_failed_write_main  = "合并失败：无法写入 input.conf (%s)",
-        merge_done               = "合并完成：覆盖 %d 个键，新增 %d 个键，变更 %d 个菜单项，移除 %d 个菜单项。备份已保存为 %s",
-        merge_done_no_backup     = "合并完成：覆盖 %d 个键，新增 %d 个键，变更 %d 个菜单项，移除 %d 个菜单项。",
-        overwritten_keys         = "覆盖的键：",
-        added_keys               = "新增的键：",
-        changed_menus            = "变更的菜单项：",
-        script_loaded            = "merge-input.lua 已加载，按 Ctrl+Shift+M 合并 custom-input.conf 到 input.conf",
+        merge_failed_read_main   = "Merge failed: could not read input.conf (%s)",
+        merge_failed_read_extra  = "Merge failed: could not read custom-input.conf (%s)",
+        merge_failed_write_main  = "Merge failed: could not write input.conf (%s)",
+        merge_done               = "Merge complete: overwrote %d key(s), added %d key(s), changed %d menu item(s), removed %d menu item(s). Backup saved as %s",
+        merge_done_no_backup     = "Merge complete: overwrote %d key(s), added %d key(s), changed %d menu item(s), removed %d menu item(s).",
+        overwritten_keys         = "Overwritten keys:",
+        added_keys               = "Added keys:",
+        changed_menus            = "Changed menu items:",
+        script_loaded            = "merge-input.lua loaded. Press Ctrl+Shift+M to merge custom-input.conf into input.conf",
     },
 }
 
@@ -86,7 +86,7 @@ local function T(key, ...)
     return template
 end
 
--- ===== 工具函数 =====
+-- ===== Utility functions =====
 
 local function read_file(path)
     local f, err = io.open(path, "r")
@@ -117,7 +117,7 @@ local function is_binding_line(line)
     return parse_key(line) ~= nil
 end
 
--- 把一行规范化（去首尾空白），用于内容比较
+-- Normalize a line (trim whitespace) for content comparison
 local function normalize_line(line)
     return (line:match("^%s*(.-)%s*$")) or ""
 end
@@ -141,7 +141,7 @@ end
 local function get_menu_path(lines, ignore_separator_lines)
     for _, line in ipairs(lines) do
         if ignore_separator_lines and is_menu_separator(line) then
-            -- 自定义文件中的分隔线不作为菜单项参与匹配
+            -- Separators in custom file do not participate in menu matching
         else
             local path = line:match("#menu:%s*(.-)%s*$")
             if path then
@@ -202,7 +202,7 @@ local function wildcard_match(value, pattern)
     return true
 end
 
--- ===== 主逻辑 =====
+-- ===== Main logic =====
 
 local function merge_inputs(skip_backup)
     local main_path  = mp.command_native({"expand-path", MAIN_INPUT})
@@ -279,9 +279,9 @@ local function merge_inputs(skip_backup)
         return extra_blocks, extra_sequence, menu_removals
     end
 
-    -- 解析 custom-input.conf
-    --   extra_blocks   普通键：key -> 最新 block
-    --   extra_sequence 按原始出现顺序保存所有 block
+    -- Parse custom-input.conf
+    --   extra_blocks   normal keys: key -> latest block
+    --   extra_sequence keeps all blocks in original order
     local extra_blocks, extra_sequence, menu_removals = parse_custom_blocks(extra_lines)
 
     local function is_removed_menu_block(lines)
@@ -330,12 +330,12 @@ local function merge_inputs(skip_backup)
         end
     end
 
-    -- 按优先级处理：
-    -- 1. 删除规则
-    -- 2. 完整内容相同：直接保留主文件原内容
-    -- 3. 同菜单路径：替换旧菜单项
-    -- 4. 同键覆盖：替换旧键绑定
-    -- 5. 追加新增项
+    -- Process by priority:
+    -- 1. Delete rules
+    -- 2. Identical content: keep original main-file line
+    -- 3. Same menu path: replace old menu item
+    -- 4. Same key override: replace old key binding
+    -- 5. Append new items
     local function find_same_content_custom_block(block)
         local block_lines = block.lines or block
         for _, custom_block in ipairs(extra_sequence) do
@@ -364,7 +364,7 @@ local function merge_inputs(skip_backup)
         return nil
     end
 
-    -- 收集主文件里已有的普通键，以及 `_` 行的完整内容集合
+    -- Collect existing normal keys in main file and full content set of `_` lines
     local main_key_lines = {}
     local main_underscore_set = {}
     local i = 1
@@ -409,7 +409,7 @@ local function merge_inputs(skip_backup)
             local custom_menu_match = main_menu_path and find_matching_custom_menu({ lines = block })
 
             if is_removed_menu_block(block) then
-                -- 1. 删除规则：主文件中的旧菜单项被注释掉并计数
+                -- 1. Delete rules：主文件中的旧菜单项被注释掉并计数
                 append_commented_block(block, result)
                 removed_menus = removed_menus + 1
             elseif same_content_match then

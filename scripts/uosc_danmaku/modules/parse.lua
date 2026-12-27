@@ -10,7 +10,7 @@ local function ass_escape(text)
                :gsub("\n", "\\N")
 end
 
--- 构建 per-source 的延迟查询函数
+-- Build per-source delay lookup function
 local function make_delay_lookup(source)
     local segments = nil
     local prefix = nil
@@ -55,7 +55,7 @@ local function decode_html_entities(text)
     end)
 end
 
--- 加载黑名单模式
+-- Load blacklist patterns
 local function load_blacklist_patterns(filepath)
     local patterns = {}
     if not file_exists(filepath) then
@@ -63,22 +63,22 @@ local function load_blacklist_patterns(filepath)
     end
     local file = io.open(filepath, "r")
     if not file then
-        msg.error("无法打开黑名单文件: " .. filepath)
+        msg.error("Could not open blacklist file: " .. filepath)
         return patterns
     end
 
     if string.match(filepath, "%.xml$") then
-        -- xml文件格式示例
+        -- XML file format example
         --<?xml version="1.0" encoding="utf-8"?>
         --<filters>
         --  <item enabled="true">t=卡在</item>
         --  <item enabled="true">t=进度条</item>
         --</filters>
-        print("加载黑名单文件: " .. filepath)
+        print("Loading blacklist file: " .. filepath)
         for line in file:lines() do
             local pattern = line:match('<item%s+enabled="true">t=(.-)</item>')
             if pattern then
-                print("加载黑名单模式: " .. pattern)
+                print("Loading blacklist pattern: " .. pattern)
                 table.insert(patterns, pattern)
             end
         end
@@ -366,7 +366,7 @@ function parse_json_danmaku(json_string)
 
     local json = utils.parse_json(json_string)
     if not json or type(json) ~= "table" then
-        msg.info("JSON 解析失败")
+        msg.info("JSON parsing failed")
         return danmakus
     end
 
@@ -415,10 +415,10 @@ function parse_danmaku_file(danmaku_input)
                 table.insert(danmakus, d)
             end
         else
-            msg.info("无法读取文件内容: " .. danmaku_input)
+            msg.info("Could not read file contents: " .. danmaku_input)
         end
     else
-        msg.info("文件不存在: " .. danmaku_input)
+        msg.info("File does not exist: " .. danmaku_input)
     end
 
     for _, d in ipairs(danmakus) do
@@ -426,7 +426,7 @@ function parse_danmaku_file(danmaku_input)
     end
 
     if #danmakus == 0 then
-        msg.info("未能解析任何弹幕")
+        msg.info("No danmaku could be parsed")
         return nil
     end
 
@@ -561,8 +561,8 @@ function convert_danmaku_to_xml(danmaku_out)
     end
 
     if #danmakus == 0 then
-        show_message("弹幕内容为空，无法保存", 3)
-        msg.verbose("弹幕内容为空，无法保存")
+        show_message("Danmaku is empty; cannot save", 3)
+        msg.verbose("Danmaku is empty; cannot save")
         COMMENTS = {}
         return false
     end
@@ -589,14 +589,14 @@ function convert_danmaku_to_xml(danmaku_out)
     -- 写入 XML 文件
     local file = io.open(danmaku_out, "w")
     if not file then
-       show_message("无法写入目标 XML 文件", 3)
-       msg.info("无法写入目标 XML 文件: " .. danmaku_out)
+       show_message("Could not write target XML file", 3)
+       msg.info("Could not write target XML file: " .. danmaku_out)
        return false
     end
     file:write(table.concat(xml))
     file:close()
-    show_message("转换 XML 弹幕成功： " .. danmaku_out, 3)
-    msg.info("转换 XML 弹幕成功： " .. danmaku_out)
+    show_message("Successfully converted XML danmaku: " .. danmaku_out, 3)
+    msg.info("Successfully converted XML danmaku: " .. danmaku_out)
     return true
 end
 
@@ -662,15 +662,15 @@ function convert_danmaku_to_ass_events(force)
 
     if #danmakus == 0 then
         if not force then
-            show_message("该集弹幕内容为空，结束加载", 3)
-            msg.verbose("该集弹幕内容为空，结束加载")
+            show_message("No danmaku for this episode; aborting load", 3)
+            msg.verbose("No danmaku for this episode; aborting load")
         end
         COMMENTS = {}
         return
     end
 
     if not force then
-        msg.info("已解析 " .. #danmakus .. " 条弹幕")
+        msg.info("Parsed " .. #danmakus .. " danmaku comments")
     end
 
     local fontsize = tonumber(options.fontsize) or 50

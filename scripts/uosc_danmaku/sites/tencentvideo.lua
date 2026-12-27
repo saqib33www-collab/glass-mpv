@@ -3,13 +3,13 @@ local utils = require('mp.utils')
 
 local user_agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 
--- 将 URL 中的百分号编码解码为字符
+-- Decode percent-encoded URL characters
 local function normalize_url(path)
     if not path then return '' end
     return (path:gsub('%%(%x%x)', hex_to_char))
 end
 
--- 从 URL 提取 vid
+-- Extract vid from URL
 local function extract_vid(url)
     if not url then return nil end
     local vid = url:match('[?&]vid=([^&?#]+)')
@@ -25,7 +25,7 @@ local function extract_vid(url)
     return vid
 end
 
--- 构造 curl 请求参数（通用）
+-- Build common curl request args
 local function build_curl_args(target_url)
     local args = {
         'curl',
@@ -65,7 +65,7 @@ end
 -- 保存并加载最终弹幕 JSON
 local function save_output_and_load(output_table, source_url)
     if #output_table == 0 then
-        show_message('未获取到任何弹幕', 3)
+        show_message('No danmaku received', 3)
         return
     end
     local final_json_str = utils.format_json(output_table)
@@ -83,7 +83,7 @@ function load_danmaku_for_tencent(path, callback)
 
     local vid = extract_vid(url)
     if not vid then
-        msg.error('无法从 URL 中解析 vid: ' .. tostring(url))
+        msg.error('Could not parse vid from URL: ' .. tostring(url))
         callback(false)
         return
     end
@@ -95,14 +95,14 @@ function load_danmaku_for_tencent(path, callback)
 
     call_cmd_async(base_args, function(err, out)
         if err then
-            msg.error('请求腾讯弹幕 base 失败: ' .. tostring(err))
+            msg.error('Failed to request Tencent danmaku base: ' .. tostring(err))
             callback(false)
             return
         end
 
         local base_json = utils.parse_json(out)
         if not base_json or not base_json['segment_index'] then
-            show_message('好像没有弹幕哦', 3)
+            show_message('No danmaku found', 3)
             callback(false)
             return
         end
@@ -125,7 +125,7 @@ function load_danmaku_for_tencent(path, callback)
         end
 
         if #segments == 0 then
-            show_message('没有找到弹幕分段', 3)
+            show_message('No danmaku segments found', 3)
             callback(false)
             return
         end
@@ -138,7 +138,7 @@ function load_danmaku_for_tencent(path, callback)
 
         local function per_response_cb(server, err, out)
             if err then
-                msg.warn('请求段失败: ' .. tostring(server) .. ' 错误: ' .. tostring(err))
+                msg.warn('Segment request failed: ' .. tostring(server) .. ' error: ' .. tostring(err))
                 return
             end
             local seg_json = utils.parse_json(out)

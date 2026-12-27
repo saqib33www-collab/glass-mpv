@@ -1,29 +1,29 @@
 ----------------------------------------------------------------
------------------ 切换script-opts配置文件功能------------------------
+----------------- Switch script-opts config files ------------------------
 ---------------------------------------------------------------
--- 使用前需要手动做的事
--- 在 portable_config 下手动创建 switch-opts 目录，放入你的源 .conf 文件（比如 config1.conf、config2.conf）。
+-- Manual steps before use
+-- Manually create a switch-opts directory under portable_config and put your source .conf files there (e.g. config1.conf, config2.conf).
 
--- script-opts 目录是 mpv 本来就有的，不用管。
+-- The script-opts directory is built into mpv; no action needed.
 
--- switch-opts-backup.json 会在首次启动 mpv 时自动生成。
+-- switch-opts-backup.json is created automatically on first mpv launch.
 
--- 行为说明
--- 首次启动：把 script-opts 里所有 .conf 内容序列化后写入 switch-opts-backup.json。之后每次启动检测到该文件存在即跳过。
--- 绑定快捷键：
--- 切换配置：key script-message switch-opts config1.conf/xxx.conf，把 switch-opts/config1.conf 重名名 xxx.conf 并覆盖到 script-opts/xxx.conf。
+-- Behavior
+-- First launch: serialize all .conf files in script-opts into switch-opts-backup.json. Skipped on later launches if the file exists.
+-- Key bindings:
+-- Switch config: key script-message switch-opts config1.conf/xxx.conf — copy switch-opts/config1.conf to script-opts/xxx.conf.
 
--- 恢复默认：key script-message switch-opts default，从 switch-opts-backup.json 反序列化后写回所有 .conf。
+-- Restore defaults: key script-message switch-opts default — restore all .conf files from switch-opts-backup.json.
 -----------------------------------------------------
 
 local mp = require("mp")
 local utils = require("mp.utils")
 ------------------------------------------------------------
--- 基本设置
+-- Basic settings
 ------------------------------------------------------------
 local TAG = "[switch-opts] "
 ------------------------------------------------------------
--- 获取 mpv config directory（只用 ~~）
+-- Get mpv config directory (uses ~~ only)
 ------------------------------------------------------------
 local function normalize_path(path)
     if type(path) ~= "string" then
@@ -51,37 +51,37 @@ end
 
 local config_dir = get_config_dir()
 if not config_dir then
-    mp.msg.error(TAG .. "无法确定 mpv config directory。")
+    mp.msg.error(TAG .. "Could not determine mpv config directory.")
     return
 end
 ------------------------------------------------------------
--- 目录与文件
+-- Directories and files
 ------------------------------------------------------------
 local script_opts_dir = utils.join_path(config_dir, "script-opts")
 local switch_opts_dir = utils.join_path(config_dir, "switch-opts")
 local backup_file = utils.join_path(config_dir, "switch-opts-backup.json")
 ------------------------------------------------------------
--- 日志（仅保留 error）
+-- Logging (errors only)
 ------------------------------------------------------------
 local function error_log(message)
     mp.msg.error(TAG .. tostring(message))
 end
 ------------------------------------------------------------
--- 判断文件是否存在
+-- Check if file exists
 ------------------------------------------------------------
 local function file_exists(path)
     local info = utils.file_info(path)
     return info ~= nil and info.is_file == true
 end
 ------------------------------------------------------------
--- 判断目录是否存在
+-- Check if directory exists
 ------------------------------------------------------------
 local function directory_exists(path)
     local info = utils.file_info(path)
     return info ~= nil and info.is_dir == true
 end
 ------------------------------------------------------------
--- 读取文件
+-- Read file
 ------------------------------------------------------------
 local function read_file(path)
     local file, err = io.open(path, "rb")
@@ -91,14 +91,14 @@ local function read_file(path)
     local data = file:read("*a")
     file:close()
     if data == nil then
-        return nil, "无法读取文件"
+        return nil, "Could not read file"
     end
     return data
 end
 ------------------------------------------------------------
--- 写入文件（原子写入）
--- 先写临时文件，成功后替换目标文件。Windows 上 os.rename
--- 不能覆盖已存在文件，需要先 remove。
+-- Write file (atomic)
+-- Write a temp file first, then replace target. On Windows os.rename
+-- cannot overwrite an existing file; remove first.
 ------------------------------------------------------------
 local function write_file(path, data)
     local tmp = path .. ".tmp"
@@ -203,7 +203,7 @@ local function create_initial_backup()
         return true
     end
     if not directory_exists(script_opts_dir) then
-        error_log("script-opts 目录不存在：" .. script_opts_dir)
+        error_log("script-opts directory does not exist: " .. script_opts_dir)
         return false
     end
     local files = get_conf_files(script_opts_dir)
@@ -212,14 +212,14 @@ local function create_initial_backup()
         local source = utils.join_path(script_opts_dir, filename)
         local data, err = read_file(source)
         if data == nil then
-            error_log("读取默认配置失败：" .. source .. " : " .. tostring(err))
+            error_log("Failed to read default config: " .. source .. " : " .. tostring(err))
             return false
         end
         backup_table[filename] = data
     end
     local ok, err = write_file(backup_file, serialize(backup_table))
     if not ok then
-        error_log("写入备份失败：" .. backup_file .. " : " .. tostring(err))
+        error_log("Failed to write backup: " .. backup_file .. " : " .. tostring(err))
         return false
     end
     return true
@@ -258,16 +258,16 @@ local function validate_mappings(arguments)
         local source, target = parse_mapping(argument)
         if not source then
             return nil,
-                "无效参数：" .. tostring(argument)
-                .. "\n正确格式：source.conf/target.conf"
+                "Invalid argument: " .. tostring(argument)
+                .. "\nCorrect format: source.conf/target.conf"
         end
         local source_path = utils.join_path(switch_opts_dir, source)
         if not file_exists(source_path) then
-            return nil, "switch-opts 中不存在：" .. source
+            return nil, "Not found in switch-opts: " .. source
         end
         local target_key = target:lower()
         if used_targets[target_key] then
-            return nil, "重复的目标文件：" .. target
+            return nil, "Duplicate target file: " .. target
         end
         used_targets[target_key] = true
         table.insert(mappings, {
@@ -278,7 +278,7 @@ local function validate_mappings(arguments)
             })
     end
     if #mappings == 0 then
-        return nil, "没有指定任何配置。"
+        return nil, "No config specified."
     end
     return mappings
 end
@@ -296,13 +296,13 @@ end
 ------------------------------------------------------------
 local function restore_default()
     if not file_exists(backup_file) then
-        error_log("没有找到首次启动备份：" .. backup_file)
+        error_log("Initial backup not found: " .. backup_file)
         mp.osd_message("switch-opts\nNo data", 4)
         return
     end
     local data, err = read_file(backup_file)
     if data == nil then
-        error_log("读取备份失败：" .. backup_file .. " : " .. tostring(err))
+        error_log("Failed to read backup: " .. backup_file .. " : " .. tostring(err))
         mp.osd_message("switch-opts\nNo data", 4)
         return
     end
@@ -312,7 +312,7 @@ local function restore_default()
         local destination = utils.join_path(script_opts_dir, filename)
         local ok, werr = write_file(destination, content)
         if not ok then
-            error_log("恢复失败：" .. destination .. " : " .. tostring(werr))
+            error_log("Failed to restore: " .. destination .. " : " .. tostring(werr))
             return
         end
         count = count + 1
@@ -328,7 +328,7 @@ end
 ------------------------------------------------------------
 local function switch_configs(arguments)
     if #arguments == 0 then
-        mp.osd_message("switch-opts\n没有指定配置", 3)
+        mp.osd_message("switch-opts\nNo config specified", 3)
         return
     end
     if #arguments == 1 and arguments[1]:lower() == "default" then
@@ -337,7 +337,7 @@ local function switch_configs(arguments)
     end
     for _, argument in ipairs(arguments) do
         if argument:lower() == "default" then
-            mp.osd_message("switch-opts\ndefault 不能与其他配置一起使用", 4)
+            mp.osd_message("switch-opts\ndefault cannot be used with other configs", 4)
             return
         end
     end
@@ -350,7 +350,7 @@ local function switch_configs(arguments)
     for _, item in ipairs(mappings) do
         local data, err = read_file(item.source_path)
         if data == nil then
-            error_log("读取失败：" .. item.source_path .. " : " .. tostring(err))
+            error_log("Failed to read: " .. item.source_path .. " : " .. tostring(err))
             return
         end
         item.data = data
@@ -358,7 +358,7 @@ local function switch_configs(arguments)
     for _, item in ipairs(mappings) do
         local ok, err = write_file(item.target_path, item.data)
         if not ok then
-            error_log("写入失败：" .. item.target_path .. " : " .. tostring(err))
+            error_log("Failed to write: " .. item.target_path .. " : " .. tostring(err))
             return
         end
     end
@@ -381,7 +381,7 @@ end)
 ------------------------------------------------------------
 mp.add_timeout(0, function()
     if not directory_exists(script_opts_dir) then
-        error_log("script-opts 目录不存在：" .. script_opts_dir)
+        error_log("script-opts directory does not exist: " .. script_opts_dir)
         return
     end
     create_initial_backup()

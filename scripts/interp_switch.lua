@@ -1,4 +1,4 @@
--- 定义四种模式
+-- Define four modes
 local modes = {
     {
         name = "Close",
@@ -33,11 +33,11 @@ local modes = {
     }
 }
 
--- 当前模式
+-- Current mode
 local current = 1
 
 
--- 应用指定模式
+-- Apply specified mode
 local function apply_mode(index)
     if not modes[index] then
         mp.msg.warn("Invalid interpolation mode index: " .. tostring(index))

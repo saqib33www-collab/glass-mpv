@@ -110,7 +110,7 @@ local function build_query_string(params)
     return table.concat(parts, '&')
 end
 
--- Helper: 构造 curl 参数（POST form data）
+-- Helper: build curl args (POST form data)
 local function youku_build_curl_args_for_server(server)
     local headers = {
         'Content-Type: application/x-www-form-urlencoded',
@@ -126,11 +126,11 @@ local function youku_build_curl_args_for_server(server)
     return args
 end
 
--- Helper: 解析单个 youku 响应并把 danmu 加入 output_table
+-- Helper: parse one Youku response and append danmu to output_table
 local function youku_parse_response(out, server, output_table)
     if not out or out == '' then return 0 end
 
-    -- 优先解析外层 JSON，再解析内层被转义的 result
+    -- Parse outer JSON first, then inner escaped result
     local parsed = nil
     local outer = utils.parse_json(out)
     if outer and type(outer) == 'table' then
@@ -292,14 +292,14 @@ function load_danmaku_for_youku(path, callback)
     callback = callback or function() end
     local url = path or mp.get_property('stream-open-filename', '')
     if not url or url == '' then
-        msg.error('无有效 URL')
+        msg.error('No valid URL')
         callback(false)
         return
     end
 
     get_vinfos_by_video_id(url, function(vid, duration)
         if not vid then
-            show_message('获取优酷 video_id 失败', 3)
+            show_message('Failed to get Youku video_id', 3)
             callback(false)
             return
         end
@@ -308,12 +308,12 @@ function load_danmaku_for_youku(path, callback)
             local cna = res.cna
             local tk = res.tk
             if not cna then
-                show_message('获取优酷 cna 失败', 3)
+                show_message('Failed to get Youku cna', 3)
                 callback(false)
                 return
             end
             if not tk then
-                show_message('获取优酷 tk_enc 失败', 3)
+                show_message('Failed to get Youku tk_enc', 3)
                 callback(false)
                 return
             end

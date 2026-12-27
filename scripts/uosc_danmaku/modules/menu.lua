@@ -16,7 +16,7 @@ local function strip_loading_from_latest_menu_anime()
     if not parsed or type(parsed) ~= "table" then return end
     local function is_loading_item(it)
         if not it or type(it) ~= "table" then return false end
-        if it.title == "加载数据中..." then return true end
+        if it.title == "Loading data..." then return true end
         if it.italic == true and it.icon == "spinner" then return true end
         return false
     end
@@ -125,7 +125,7 @@ local function make_handle_response(ctx)
             if ctx.total_servers and ctx.total_servers > 1 and ctx.remaining and ctx.remaining.n then
                 local completed = math.max(0, (ctx.total_servers - ctx.remaining.n) + 1)
                 progress_msg = tostring(progress_msg):gsub("%.+$", "")
-                progress_msg = progress_msg .. string.format("（%d/%d）...", completed, ctx.total_servers)
+                progress_msg = progress_msg .. string.format(" (%d/%d)...", completed, ctx.total_servers)
             end
             table.insert(display_items, {
                 title = progress_msg,
@@ -189,10 +189,10 @@ function get_animes(query)
     local total_count = 0
     request_cancelled = false
 
-    local message = "加载数据中..."
+    local message = "Loading data..."
     local menu_type = "menu_anime"
-    local menu_title = "在此处输入番剧名称"
-    local footnote = "使用enter或ctrl+enter进行搜索"
+    local menu_title = "Enter anime name here"
+    local footnote = "Press Enter or Ctrl+Enter to search"
     local menu_cmd = { "script-message-to", mp.get_script_name(), "search-anime-event" }
 
     local function strip_trailing_dots(s)
@@ -202,7 +202,7 @@ function get_animes(query)
 
     local initial_message = message
     if total_servers and total_servers > 1 then
-        initial_message = strip_trailing_dots(message) .. string.format("（%d/%d）...", 0, total_servers)
+        initial_message = strip_trailing_dots(message) .. string.format(" (%d/%d)...", 0, total_servers)
     end
     if uosc_available then
         active_request_type = menu_type
@@ -212,7 +212,7 @@ function get_animes(query)
         show_message(initial_message, 30)
     end
 
-    msg.verbose("尝试获取番剧数据，servers: " .. table.concat(servers, ", ") .. " query: " .. query)
+    msg.verbose("Fetching anime data, servers: " .. table.concat(servers, ", ") .. " query: " .. query)
 
     local build_args = make_build_args(encoded_query)
 
@@ -268,10 +268,10 @@ function get_episodes(animeTitle, bangumiId, api_server)
     local url = api_server .. "/api/v2/bangumi/" .. bangumiId
     local items = {}
 
-    local message = "加载数据中..."
+    local message = "Loading data..."
     local menu_type = "menu_episodes"
-    local menu_title = "剧集信息"
-    local footnote = "使用 / 打开筛选"
+    local menu_title = "Episode Info"
+    local footnote = "Use / to filter"
 
     if uosc_available then
         active_request_type = menu_type
@@ -296,30 +296,30 @@ function get_episodes(animeTitle, bangumiId, api_server)
         end
 
         if err then
-            local message = "获取数据失败"
+            local message = "Failed to fetch data"
             if uosc_available then
                 update_menu_uosc(menu_type, menu_title, message, footnote)
             else
                 show_message(message, 3)
             end
-            msg.error("HTTP 请求失败：" .. tostring(err))
+            msg.error("HTTP request failed: " .. tostring(err))
             return
         end
 
         local response = utils.parse_json(stdout)
         if not response or not response.bangumi or not response.bangumi.episodes then
-            local message = "无结果"
+            local message = "No results"
             if uosc_available then
                 update_menu_uosc(menu_type, menu_title, message, footnote)
             else
                 show_message(message, 3)
             end
-            msg.info("无结果")
+            msg.info("No results")
             return
         end
 
         table.insert(items, {
-            title = "← 返回搜索结果",
+            title = "← Back to search results",
             value = { "script-message-to", mp.get_script_name(), "open-latest-menu-anime", latest_menu_anime },
             keep_open = false,
             selectable = true,
@@ -402,7 +402,7 @@ function open_menu_select(menu_items, is_time)
     end
     mp.commandv('script-message-to', 'console', 'disable')
     input.select({
-        prompt = is_time and '筛选:' or '选择:',
+        prompt = is_time and 'Filter:' or 'Select:',
         items = item_titles,
         submit = function(id)
             input.terminate()
@@ -427,7 +427,7 @@ function open_input_menu_get()
     mp.commandv('script-message-to', 'console', 'disable')
     local title = parse_title()
     input.get({
-        prompt = '番剧名称:',
+        prompt = 'Anime name:',
         default_text = title,
         cursor_position = title and #title + 1,
         submit = function(text)
@@ -444,7 +444,7 @@ function open_input_menu_uosc()
         local episode = DANMAKU.episode:gsub("%s.-$","")
         episode = episode:match("^(第.*[话回集]+)%s*") or episode
         items[#items + 1] = {
-            title = string.format("已关联弹幕：%s-%s", DANMAKU.anime, episode),
+            title = string.format("Associated danmaku: %s-%s", DANMAKU.anime, episode),
             bold = true,
             italic = true,
             keep_open = true,
@@ -453,19 +453,19 @@ function open_input_menu_uosc()
     end
 
     items[#items + 1] = {
-        hint = "  追加|ds或|dy或|dm可搜索电视剧|电影|国漫",
+        hint = "  Append |ds (TV series), |dy (movie), or |dm (Chinese anime) to search",
         keep_open = true,
         selectable = false,
     }
 
     local menu_props = {
         type = "menu_danmaku",
-        title = "在此处输入番剧名称",
+        title = "Enter anime name here",
         search_style = "palette",
         search_debounce = "submit",
         search_suggestion = parse_title(),
         on_search = { "script-message-to", mp.get_script_name(), "search-anime-event" },
-        footnote = "使用enter或ctrl+enter进行搜索",
+        footnote = "Press Enter or Ctrl+Enter to search",
         items = items
     }
     local json_props = utils.format_json(menu_props)
@@ -490,7 +490,7 @@ function open_add_menu_get()
     local function rebuild_menu_log(select_num)
         deal_value = {}
         menu_log = {
-            { text = "【既有弹幕源】", style = "{\\c&H00CCFF&\\b1}" },
+            { text = "[Existing danmaku sources]", style = "{\\c&H00CCFF&\\b1}" },
             { text = "----------------------------", style = "{\\c&H888888&}" }
         }
 
@@ -500,22 +500,22 @@ function open_add_menu_get()
                 if source.from == "api_server" then
                     serial = serial + 1
                     local action = source.blocked and "unblock" or "block"
-                    local text = string.format("  [%02d] %s [来源：弹幕服务器%s]  ", serial, url,
-                        source.blocked and "（已屏蔽）" or "（未屏蔽）")
+                    local text = string.format("  [%02d] %s [Source: danmaku server%s]  ", serial, url,
+                        source.blocked and "(blocked)" or "(unblocked)")
                     local style = (tonumber(select_num) == serial) and "{\\c&HFFDE7F&\\b1}" or (action == "unblock" and "{\\c&H4C4CC3&\\b0}" or "{\\c&HCCCCCC&\\b0}")
                     deal_value[serial] = {value = url, action = action}
                     table.insert(menu_log, {text = text, style = style})
                 else
                     serial = serial + 1
                     local action1 = source.blocked and "unblock" or "block"
-                    local text1 = string.format("  [%02d] %s [来源：用户添加]%s  ", serial, url, source.blocked and " (已屏蔽)" or "（未屏蔽）")
+                    local text1 = string.format("  [%02d] %s [Source: user-added]%s  ", serial, url, source.blocked and " (blocked)" or "(unblocked)")
                     local style1 = (tonumber(select_num) == serial) and "{\\c&HFFDE7F&\\b1}" or (action1 == "unblock" and "{\\c&H4C4CC3&\\b0}" or "{\\c&HCCCCCC&\\b0}")
                     deal_value[serial] = {value = url, action = action1}
                     table.insert(menu_log, {text = text1, style = style1})
 
                     serial = serial + 1
                     local action2 = "delete"
-                    local text2 = string.format("  [%02d] %s [来源：用户添加] (删除)  ", serial, url)
+                    local text2 = string.format("  [%02d] %s [Source: user-added] (delete)  ", serial, url)
                     local style2 = (tonumber(select_num) == serial) and "{\\c&HFFDE7F&\\b1}" or "{\\c&HCCCCCC&\\b0}"
                     deal_value[serial] = {value = url, action = action2}
                     table.insert(menu_log, {text = text2, style = style2})
@@ -524,7 +524,7 @@ function open_add_menu_get()
         end
 
         if serial == 0 then
-            table.insert(menu_log, { text = "        无", style = "" })
+            table.insert(menu_log, { text = "        None", style = "" })
         end
     end
 
@@ -542,7 +542,7 @@ function open_add_menu_get()
         else
             table.insert(display, { text = "\n", style = "" })
             table.insert(display, {
-                text = "提示: 输入【选项数字】可屏蔽或删除既有弹幕源",
+                text = "Tip: Enter an option number to block or delete an existing danmaku source",
                 style = "{\\c&H999999&}"
             })
         end
@@ -553,16 +553,16 @@ function open_add_menu_get()
     -- 获取操作提示
     local function get_hint(action)
         local hints = {
-            block = "按回车执行，屏蔽该弹幕源",
-            unblock = "按回车执行，解除该弹幕源的屏蔽",
-            delete = "按回车执行，删除该弹幕源"
+            block = "Press Enter to block this danmaku source",
+            unblock = "Press Enter to unblock this danmaku source",
+            delete = "Press Enter to delete this danmaku source"
         }
-        return hints[action] or "按回车执行，获取输入源地址url的弹幕"
+        return hints[action] or "Press Enter to fetch danmaku from the entered source URL"
     end
 
     input.get({
         keep_open = true,
-        prompt = "请在此输入源地址url: ",
+        prompt = "Enter source URL here: ",
         opened = function() show_menu() end,
         edited = function(text)
             text = text:gsub("^%s*(.-)%s*$", "%1")
@@ -577,7 +577,7 @@ function open_add_menu_get()
             local hint = get_hint(event and event.action)
 
             show_menu({
-                { text = string.format("已输入: %s", text), style = "{\\c&HCCCCCC&}" },
+                { text = string.format("Entered: %s", text), style = "{\\c&HCCCCCC&}" },
                 { text = hint, style = "{\\c&H999999&}" }
             }, text)
         end,
@@ -609,23 +609,23 @@ function open_add_menu_uosc()
             local item = {title = utf8_sub(url, 1, 100), value = url, keep_open = true,}
             if source.from == "api_server" then
                 if source.blocked then
-                    item.hint = "来源：弹幕服务器（已屏蔽）"
-                    item.actions = {{icon = "check", name = "unblock", label = "解除屏蔽"},}
+                    item.hint = "Source: danmaku server (blocked)"
+                    item.actions = {{icon = "check", name = "unblock", label = "Unblock"},}
                 else
-                    item.hint = "来源：弹幕服务器（未屏蔽）"
-                    item.actions = {{icon = "not_interested", name = "block", label = "屏蔽"},}
+                    item.hint = "Source: danmaku server (unblocked)"
+                    item.actions = {{icon = "not_interested", name = "block", label = "Block"},}
                 end
             else
-                item.hint = "来源：用户添加"
+                item.hint = "Source: user-added"
                 if source.blocked then
                     item.actions = {
-                        {icon = "check", name = "unblock", label = "解除屏蔽"},
-                        {icon = "delete", name = "delete", label = "删除"},
+                        {icon = "check", name = "unblock", label = "Unblock"},
+                        {icon = "delete", name = "delete", label = "Delete"},
                     }
                 else
                     item.actions = {
-                        {icon = "not_interested", name = "block", label = "屏蔽"},
-                        {icon = "delete", name = "delete", label = "删除"},
+                        {icon = "not_interested", name = "block", label = "Block"},
+                        {icon = "delete", name = "delete", label = "Delete"},
                     }
                 end
             end
@@ -634,11 +634,11 @@ function open_add_menu_uosc()
     end
     local menu_props = {
         type = "menu_source",
-        title = "在此输入源地址url",
+        title = "Enter source URL here",
         search_style = "palette",
         search_debounce = "submit",
         on_search = { "script-message-to", mp.get_script_name(), "add-source-event" },
-        footnote = "使用enter或ctrl+enter进行添加",
+        footnote = "Press Enter or Ctrl+Enter to add",
         items = sources,
         item_actions_place = "outside",
         callback = {mp.get_script_name(), 'setup-danmaku-source'},
@@ -673,12 +673,12 @@ function open_content_menu(pos)
                 local delay_label_suffix = nil
                 local delay_num = delay and tonumber(delay)
                 if delay_num and math.abs(delay_num) > 0 then
-                    delay_label_suffix = string.format("已存在延迟: %+0.1fs", delay_num)
+                    delay_label_suffix = string.format("Existing delay: %+0.1fs", delay_num)
                 end
 
-                local adjust_label = '调整弹幕延迟'
+                local adjust_label = 'Adjust danmaku delay'
                 if delay_label_suffix then
-                    adjust_label = adjust_label .. '（' .. delay_label_suffix .. '）'
+                    adjust_label = adjust_label .. ' (' .. delay_label_suffix .. ')'
                 end
 
                 table.insert(items, {
@@ -688,7 +688,7 @@ function open_content_menu(pos)
                         {
                             name = 'block_source',
                             icon = 'block',
-                            label = '屏蔽对应弹幕源'
+                            label = 'Block associated danmaku source'
                         },
                         {
                             name = 'adjust_delay',
@@ -705,8 +705,8 @@ function open_content_menu(pos)
 
     local menu_props = {
         type = "menu_content",
-        title = "弹幕内容",
-        footnote = "使用 / 打开搜索",
+        title = "Danmaku Content",
+        footnote = "Use / to search",
         items = items,
         item_actions_place = "outside",
         callback = {mp.get_script_name(), 'handle-danmaku-content-action'},
@@ -721,20 +721,20 @@ function open_content_menu(pos)
 end
 
 local menu_items_config = {
-    bold = { title = "粗体", hint = options.bold, original = options.bold,
+    bold = { title = "Bold", hint = options.bold, original = options.bold,
         footnote = "true / false", },
-    fontsize = { title = "大小", hint = options.fontsize, original = options.fontsize,
-        scope = { min = 0, max = math.huge }, footnote = "请输入整数(>=0)", },
-    outline = { title = "描边", hint = options.outline, original = options.outline,
-        scope = { min = 0.0, max = 4.0 }, footnote = "输入范围：(0.0-4.0)" },
-    shadow = { title = "阴影", hint = options.shadow, original = options.shadow,
-        scope = { min = 0, max = math.huge }, footnote = "请输入整数(>=0)", },
-    scrolltime = { title = "速度", hint = options.scrolltime, original = options.scrolltime,
-        scope = { min = 1, max = math.huge }, footnote = "请输入整数(>=1)", },
-    opacity = { title = "透明度", hint = options.opacity, original = options.opacity,
-        scope = { min = 0, max = 1 }, footnote = "输入范围：0（完全透明）到1（不透明）", },
-    displayarea = { title = "弹幕显示范围", hint = options.displayarea, original = options.displayarea,
-        scope = { min = 0.0, max = 1.0 }, footnote = "显示范围(0.0-1.0)", },
+    fontsize = { title = "Size", hint = options.fontsize, original = options.fontsize,
+        scope = { min = 0, max = math.huge }, footnote = "Enter an integer (>=0)", },
+    outline = { title = "Outline", hint = options.outline, original = options.outline,
+        scope = { min = 0.0, max = 4.0 }, footnote = "Range: (0.0-4.0)" },
+    shadow = { title = "Shadow", hint = options.shadow, original = options.shadow,
+        scope = { min = 0, max = math.huge }, footnote = "Enter an integer (>=0)", },
+    scrolltime = { title = "Speed", hint = options.scrolltime, original = options.scrolltime,
+        scope = { min = 1, max = math.huge }, footnote = "Enter an integer (>=1)", },
+    opacity = { title = "Opacity", hint = options.opacity, original = options.opacity,
+        scope = { min = 0, max = 1 }, footnote = "Range: 0 (fully transparent) to 1 (opaque)", },
+    displayarea = { title = "Danmaku display area", hint = options.displayarea, original = options.displayarea,
+        scope = { min = 0.0, max = 1.0 }, footnote = "Display area (0.0-1.0)", },
 }
 -- 创建一个包含键顺序的表，这是样式菜单的排布顺序
 local ordered_keys = {"bold", "fontsize", "outline", "shadow", "scrolltime", "opacity", "displayarea"}
@@ -761,7 +761,7 @@ function open_style_menu_get(query, indicator)
 
     local function build_menu(source)
         menu_log = {
-            { text = "【弹幕样式菜单】", style = "{\\c&H00CCFF&\\b1}" },
+            { text = "[Danmaku Style Menu]", style = "{\\c&H00CCFF&\\b1}" },
             { text = ("-"):rep(33), style = "{\\c&H888888&}" }
         }
 
@@ -769,7 +769,7 @@ function open_style_menu_get(query, indicator)
         for _, key in ipairs(ordered_keys) do
             serial = serial + 1
             local config = menu_items_config[key]
-            local text = string.format("  [%02d] %s   [目前：%s] ", serial, config.title, config.hint)
+            local text = string.format("  [%02d] %s   [Current: %s] ", serial, config.title, config.hint)
             text = config.hint ~= config.original and text .. "⟳" or text
             local style = serial == select_num and "{\\c&HFFDE7F&}" or "{\\c&HCCCCCC&}"
             local item_config = { text = text, style = style }
@@ -779,11 +779,11 @@ function open_style_menu_get(query, indicator)
         table.insert(menu_log, { text = ("-"):rep(33), style = "{\\c&H888888&}" })
         if select_num == 0 then
             table.insert(menu_log, {
-                text = "注: 样式更改仅在本次播放生效",
+                text = "Note: style changes apply only to this playback",
                 style = "{\\c&HFFDE7F&}"
             })
             table.insert(menu_log, {
-                text = "提示: 输入【w】可上移选项，【s】可下移选项",
+                text = "Tip: press [w] to move up, [s] to move down",
                 style = "{\\c&H999999&}"
             })
         else
@@ -791,24 +791,24 @@ function open_style_menu_get(query, indicator)
             local config = menu_items_config[select_query]
             local suffix = ""
             if config and config.hint ~= config.original then
-                suffix = "（输入\\r恢复默认配置）"
+                suffix = " (enter \\r to restore defaults)"
             end
-            input_text = string.format("已输入%s: %s", suffix, input_text)
+            input_text = string.format("Entered%s: %s", suffix, input_text)
 
             local scope = config and config.footnote or ""
-            local hint_text = select_query == "bold" and "提示: 输入【y】切换状态" or "提示: " .. scope
+            local hint_text = select_query == "bold" and "Tip: press [y] to toggle" or "Tip: " .. scope
             local hint_style = "{\\c&H999999&}"
             if source and source:lower() == "\\r" then
-                hint_text = string.format("提示: 回车将恢复默认配置 < %s >", config.original)
+                hint_text = string.format("Tip: press Enter to restore default < %s >", config.original)
             end
             if indicator == "refresh" or indicator == "updata" then
                 indicator = ""
-                hint_text = "提示: 样式更改成功"
+                hint_text = "Tip: style changed successfully"
                 hint_style = "{\\c&HFFDE7F&}"
                 mp.add_timeout(1.5, build_menu)
             elseif indicator == "error" then
                 indicator = ""
-                hint_text = "提示: 输入非数字字符或范围出错"
+                hint_text = "Tip: invalid input (non-numeric characters or out of range)"
                 hint_style = "{\\c&H4C4CC3&}"
                 mp.add_timeout(1.5, build_menu)
             end
@@ -821,7 +821,7 @@ function open_style_menu_get(query, indicator)
 
     input.get({
         keep_open = true,
-        prompt = "请在此输入操作（w/s|上移/下移）: ",
+        prompt = "Enter action (w/s | up/down): ",
         opened = function() build_menu() end,
         edited = function(text)
             text = text:gsub("^%s*(.-)%s*$", "%1")
@@ -873,23 +873,23 @@ function open_style_menu_uosc(actived, status)
         local config = menu_items_config[key]
         local item_config = {
             title = config.title,
-            hint = "目前：" .. tostring(config.hint),
+            hint = "Current: " .. tostring(config.hint),
             active = key == actived,
             keep_open = true,
             selectable = true,
         }
         if config.hint ~= config.original then
             local original_str = tostring(config.original)
-            item_config.actions = {{icon = "refresh", name = key, label = "恢复默认配置 < " .. original_str .. " >"}}
+            item_config.actions = {{icon = "refresh", name = key, label = "Restore default < " .. original_str .. " >"}}
         end
         table.insert(items, item_config)
     end
 
     local menu_props = {
         type = "menu_style",
-        title = "弹幕样式",
+        title = "Danmaku Style",
         search_style = "disabled",
-        footnote = "样式更改仅在本次播放生效",
+        footnote = "Style changes apply only to this playback",
         item_actions_place = "outside",
         items = items,
         callback = { mp.get_script_name(), 'setup-danmaku-style'},
@@ -906,7 +906,7 @@ function open_style_menu_uosc(actived, status)
             -- "refresh" 模式会清除输入框文字
             menu_props.title = "  " .. menu_items_config[actived]["footnote"]
         elseif status == "error" then
-            menu_props.title = "输入非数字字符或范围出错"
+            menu_props.title = "Invalid input: non-numeric characters or out of range"
             -- 创建一个定时器，在1秒后触发回调函数，删除搜索栏错误信息
             mp.add_timeout(1.0, function() open_style_menu_uosc(actived, "updata") end)
         end
@@ -928,7 +928,7 @@ function open_style_menu(actived, status)
             open_style_menu_get(actived, status)
         end)
     else
-        show_message("无支持可用的 UI框架，不支持使用该功能", 3)
+        show_message("No supported UI framework available; this feature is unavailable", 3)
     end
 end
 
@@ -939,26 +939,26 @@ function open_delay_from_time_get(source, time, status)
 
     local function build_menu(query, input_text)
         menu_log = {
-            { text = "【从该时间起调整弹幕延迟】", style = "{\\c&H00CCFF&\\b1}" },
+            { text = "[Adjust danmaku delay from this time]", style = "{\\c&H00CCFF&\\b1}" },
             { text = ("-"):rep(33), style = "{\\c&H888888&}" }
         }
 
         table.insert(menu_log, { text = "\n", style = "" })
-        local hint_text = "提示：请输入数字，单位（秒）/ 或者按照形如\"14m15s\"的格式输入分钟数加秒数"
+        local hint_text = "Tip: enter a number in seconds, or a duration like \"14m15s\""
         local hint_style = "{\\c&H999999&}"
         if status == "error" then
-            hint_text = "提示: 输入非数字字符或范围出错"
+            hint_text = "Tip: invalid input (non-numeric characters or out of range)"
             hint_style = "{\\c&H4C4CC3&}"
         end
 
-        table.insert(menu_log, { text = input_text and ("已输入：" .. input_text) or "", style = "{\\c&HCCCCCC&}" })
+        table.insert(menu_log, { text = input_text and ("Entered: " .. input_text) or "", style = "{\\c&HCCCCCC&}" })
         table.insert(menu_log, { text = hint_text, style = hint_style })
         input.set_log(menu_log)
     end
 
     input.get({
         keep_open = true,
-        prompt = "请输入要设置的延迟（秒或 XmYs）: ",
+        prompt = "Enter delay to set (seconds or XmYs): ",
         opened = function() build_menu() end,
         edited = function(text)
             text = text:gsub("^%s*(.-)%s*$", "%1")
@@ -984,22 +984,22 @@ end
 
 function open_delay_from_time_uosc(source, time, status)
     if not uosc_available then
-        show_message("无uosc UI框架，不支持使用该功能", 2)
+        show_message("uosc UI framework unavailable; this feature is unavailable", 2)
         return
     end
 
     local menu_props = {
         type = "menu_delay_from_time",
-        title = "从该时间起调整弹幕延迟",
+        title = "Adjust danmaku delay from this time",
         search_style = "palette",
         search_debounce = "submit",
-        footnote = "请输入数字，单位（秒）/ 或者按照形如\"14m15s\"的格式输入分钟数加秒数",
+        footnote = "Enter a number in seconds, or a duration like \"14m15s\"",
         items = {},
         on_search = { "script-message-to", mp.get_script_name(), "setup-content-delay", tostring(time), tostring(source) },
     }
 
     if status == "error" then
-    menu_props.title = "输入非数字字符或范围出错"
+    menu_props.title = "Invalid input: non-numeric characters or out of range"
     mp.add_timeout(1.0, function() open_delay_from_time_uosc(source, time) end)
     end
 
@@ -1015,7 +1015,7 @@ function open_delay_from_time(source, time, status)
             open_delay_from_time_get(source, time, status)
         end)
     else
-        show_message("无支持可用的 UI框架，不支持使用该功能", 3)
+        show_message("No supported UI framework available; this feature is unavailable", 3)
     end
 end
 
@@ -1033,7 +1033,7 @@ function open_delay_menu_get(source, status)
 
     local function build_menu(query, text)
         menu_log = {
-            { text = "【弹幕源延迟菜单】", style = "{\\c&H00CCFF&\\b1}" },
+            { text = "[Danmaku Source Delay Menu]", style = "{\\c&H00CCFF&\\b1}" },
             { text = ("-"):rep(33), style = "{\\c&H888888&}" }
         }
 
@@ -1051,7 +1051,7 @@ function open_delay_menu_get(source, status)
                         end
                     end
                 end
-                local hint = "当前弹幕源延迟: " .. string.format("%.1f", delay + 1e-10) .. "秒"
+                local hint = "Current danmaku source delay: " .. string.format("%.1f", delay + 1e-10) .. "s"
                 local text = string.format("  [%02d] %s   [%s] ", serial, url, hint)
                 local style = (serial == select_num) and "{\\c&HFFDE7F&}" or "{\\c&HCCCCCC&}"
                 table.insert(menu_log, { text = text, style = style })
@@ -1059,29 +1059,29 @@ function open_delay_menu_get(source, status)
             end
         end
         if serial == 0 then
-            table.insert(menu_log, { text = "        无", style = "" })
+            table.insert(menu_log, { text = "        None", style = "" })
         end
 
         table.insert(menu_log, { text = ("-"):rep(33), style = "{\\c&H888888&}" })
         if select_num == 0 then
             table.insert(menu_log, { text = "\n", style = "" })
             table.insert(menu_log, {
-                text = "提示: 输入【w】可上移选项，【s】可下移选项",
+                text = "Tip: press [w] to move up, [s] to move down",
                 style = "{\\c&H999999&}"
             })
         else
-            local input_text = "已输入：" .. (text ~= nil and text or "")
+            local input_text = "Entered: " .. (text ~= nil and text or "")
 
-            local hint_text = "提示：请输入数字，单位（秒）/ 或者按照形如\"14m15s\"的格式输入分钟数加秒数"
+            local hint_text = "Tip: enter a number in seconds, or a duration like \"14m15s\""
             local hint_style = "{\\c&H999999&}"
             if status == "refresh" then
                 status = ""
-                hint_text = "提示: 样式更改成功"
+                hint_text = "Tip: change applied successfully"
                 hint_style = "{\\c&HFFDE7F&}"
                 mp.add_timeout(1.5, build_menu)
             elseif status == "error" then
                 status = ""
-                hint_text = "提示: 输入非数字字符或范围出错"
+                hint_text = "Tip: invalid input (non-numeric characters or out of range)"
                 hint_style = "{\\c&H4C4CC3&}"
                 mp.add_timeout(1.5, build_menu)
             end
@@ -1095,7 +1095,7 @@ function open_delay_menu_get(source, status)
 
     input.get({
         keep_open = true,
-        prompt = "请在此输入操作（w/s|上移/下移）: ",
+        prompt = "Enter action (w/s | up/down): ",
         opened = function() build_menu() end,
         edited = function(text)
             text = text:gsub("^%s*(.-)%s*$", "%1")
@@ -1131,7 +1131,7 @@ end
 
 function open_delay_menu_uosc(source_url, status)
     if not uosc_available then
-        show_message("无uosc UI框架，不支持使用该功能", 2)
+        show_message("uosc UI framework unavailable; this feature is unavailable", 2)
         return
     end
 
@@ -1148,7 +1148,7 @@ function open_delay_menu_uosc(source_url, status)
                 end
             end
             local item = {title = utf8_sub(url, 1, 100), value = url, keep_open = true,}
-            item.hint = "当前弹幕源延迟:" .. string.format("%.1f", delay + 1e-10) .. "秒"
+            item.hint = "Current danmaku source delay: " .. string.format("%.1f", delay + 1e-10) .. "s"
             item.active = url == source_url
             table.insert(sources, item)
         end
@@ -1156,18 +1156,18 @@ function open_delay_menu_uosc(source_url, status)
 
     local menu_props = {
         type = "menu_delay",
-        title = "弹幕源延迟设置",
+        title = "Danmaku Source Delay",
         search_style = "disabled",
         items = sources,
         callback = {mp.get_script_name(), 'setup-source-delay'},
     }
     if source_url ~= nil then
         if status == "error" then
-            menu_props.title = "输入非数字字符或范围出错"
+            menu_props.title = "Invalid input: non-numeric characters or out of range"
             -- 创建一个定时器，在1秒后触发回调函数，删除搜索栏错误信息
             mp.add_timeout(1.0, function() open_delay_menu_uosc(source_url) end)
         else
-            menu_props.title = "请输入数字，单位（秒）/ 或者按照形如\"14m15s\"的格式输入分钟数加秒数"
+            menu_props.title = "Enter a number in seconds, or a duration like \"14m15s\""
         end
         menu_props.search_style = "palette"
         menu_props.search_debounce = "submit"
@@ -1186,17 +1186,17 @@ function open_delay_menu(source, status)
             open_delay_menu_get(source, status)
         end)
     else
-        show_message("无支持可用的 UI框架，不支持使用该功能", 3)
+        show_message("No supported UI framework available; this feature is unavailable", 3)
     end
 end
 
 -- 总集合弹幕菜单
 local total_menu_items_config = {
-    { title = "弹幕搜索", action = "open_search_danmaku_menu" },
-    { title = "从源添加弹幕", action = "open_add_source_menu" },
-    { title = "弹幕源延迟设置", action = "open_source_delay_menu" },
-    { title = "弹幕样式", action = "open_danmaku_style_menu" },
-    { title = "弹幕内容", action = "open_content_danmaku_menu" },
+    { title = "Search Danmaku", action = "open_search_danmaku_menu" },
+    { title = "Add Danmaku from Source", action = "open_add_source_menu" },
+    { title = "Danmaku Source Delay", action = "open_source_delay_menu" },
+    { title = "Danmaku Style", action = "open_danmaku_style_menu" },
+    { title = "Danmaku Content", action = "open_content_danmaku_menu" },
 }
 
 function open_add_total_menu_uosc()
@@ -1206,7 +1206,7 @@ function open_add_total_menu_uosc()
         local episode = DANMAKU.episode:gsub("%s.-$","")
         episode = episode:match("^(第.*[话回集]+)%s*") or episode
         items[#items + 1] = {
-            title = string.format("已关联弹幕：%s-%s", DANMAKU.anime, episode),
+            title = string.format("Associated danmaku: %s-%s", DANMAKU.anime, episode),
             bold = true,
             italic = true,
             keep_open = true,
@@ -1225,7 +1225,7 @@ function open_add_total_menu_uosc()
 
     local menu_props = {
         type = "menu_total",
-        title = "弹幕设置",
+        title = "Danmaku Settings",
         search_style = "disabled",
         items = items,
     }
@@ -1242,7 +1242,7 @@ function open_add_total_menu_select()
 
     mp.commandv('script-message-to', 'console', 'disable')
     input.select({
-        prompt = '选择:',
+        prompt = 'Select:',
         items = item_titles,
         submit = function(id)
             local cmd = item_values[id]
@@ -1273,7 +1273,7 @@ mp.commandv(
     "danmaku",
     utils.format_json({
         icon = "search",
-        tooltip = "弹幕搜索",
+        tooltip = "Search Danmaku",
         command = "script-message open_search_danmaku_menu",
     })
 )
@@ -1285,7 +1285,7 @@ mp.commandv(
     "danmaku_source",
     utils.format_json({
         icon = "add_box",
-        tooltip = "从源添加弹幕",
+        tooltip = "Add Danmaku from Source",
         command = "script-message open_add_source_menu",
     })
 )
@@ -1297,7 +1297,7 @@ mp.commandv(
     "danmaku_styles",
     utils.format_json({
         icon = "palette",
-        tooltip = "弹幕样式",
+        tooltip = "Danmaku Style",
         command = "script-message open_danmaku_style_menu",
     })
 )
@@ -1309,7 +1309,7 @@ mp.commandv(
     "danmaku_delay",
     utils.format_json({
         icon = "more_time",
-        tooltip = "弹幕源延迟设置",
+        tooltip = "Danmaku Source Delay",
         command = "script-message open_source_delay_menu",
     })
 )
@@ -1321,7 +1321,7 @@ mp.commandv(
     "danmaku_menu",
     utils.format_json({
         icon = "grid_view",
-        tooltip = "弹幕设置",
+        tooltip = "Danmaku Settings",
         command = "script-message open_add_total_menu",
     })
 )
@@ -1348,7 +1348,7 @@ mp.register_script_message("set", function(prop, value)
             show_danmaku_func()
         end
     else
-        show_message("关闭弹幕", 2)
+        show_message("Danmaku off", 2)
         ENABLED = false
         hide_danmaku_func()
     end
@@ -1450,13 +1450,13 @@ mp.register_script_message("setup-danmaku-style", function(query, text)
         if text == nil or text == "" then
             return
         end
-        local newText, _ = text:gsub("%s", "") -- 移除所有空白字符
+        local newText, _ = text:gsub("%s", "") -- Remove all whitespace characters
         if tonumber(newText) ~= nil and menu_items_config[query]["scope"] ~= nil then
             local num = tonumber(newText)
             local min_num = menu_items_config[query]["scope"]["min"]
             local max_num = menu_items_config[query]["scope"]["max"]
             if num and min_num <= num and num <= max_num then
-                if string.match(menu_items_config[query]["footnote"], "整数") then
+                if string.match(menu_items_config[query]["footnote"], "integer") then
                     -- 输入范围为整数时向下取整
                     num = tostring(math.floor(num))
                 end

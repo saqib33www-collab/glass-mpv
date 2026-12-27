@@ -8,10 +8,10 @@ local opts = {
     language = 'auto'
 }
 
--- 读取 script-opts/logo.conf
+-- Read script-opts/logo.conf
 opt.read_options(opts, 'logo')
 
--- 提取自 modernz-locale.json 的语言字典
+-- Language dictionary extracted from modernz-locale.json
 local translations = {
     fr = "Déposez des fichiers ou des URL ici pour lire",
     de = "Dateien oder URLs hier ablegen, um sie abzuspielen",
@@ -28,20 +28,20 @@ local translations = {
 
 local osd = mp.create_osd_overlay("ass-events")
 
--- 获取当前应该使用的语言文字
+-- Get the text for the current language
 local function get_idle_text()
     local lang = opts.language
     
-    -- 如果设置为 auto，则尝试读取 mpv 当前的系统语言
+    -- If set to auto, try to read mpv's current system language
     if lang == "auto" then
-        -- mpv 的 language 选项通常返回类似于 "zh-CN,zh,en" 的列表
+        -- mpv's language option usually returns a list like "zh-CN,zh,en"
         local sys_lang = mp.get_property("options/language", "en")
         local lang_list = {}
         for l in sys_lang:gmatch("[^,]+") do
             table.insert(lang_list, l:lower())
         end
         
-        -- 按优先级匹配
+        -- Match by priority
         for _, l in ipairs(lang_list) do
             if l:find("^zh%-tw") or l:find("^zh%-hk") then
                 return translations["zh-TW"]
@@ -54,18 +54,18 @@ local function get_idle_text()
             end
         end
     else
-        -- 如果手动指定了语言
+        -- If a language was specified manually
         lang = lang:lower()
         if translations[lang] then
             return translations[lang]
         end
     end
     
-    -- 默认回退到英语
+    -- Fallback to English
     return "Drop files or URLs to play here"
 end
 
--- 与 mpv osc.lua 保持一致
+-- Keep consistent with mpv osc.lua
 local function set_osd(res_x, res_y, text, z)
     res_x = math.floor(res_x)
     res_y = math.floor(res_y)
@@ -86,7 +86,7 @@ local function wipe_osd()
     set_osd(osd.res_x, osd.res_y, "", -1000)
 end
 
--- 贝塞尔圆形路径
+-- Bezier circle path
 local function circle(cx, cy, r)
     local k = r * 0.5522847498
 
@@ -117,7 +117,7 @@ local function circle(cx, cy, r)
     )
 end
 
--- 绘制一个 ASS 矢量图层
+-- Draw an ASS vector layer
 local function add_shape(ass, prefix, path, color)
     ass:new_event()
     ass:append(
@@ -128,7 +128,7 @@ local function add_shape(ass, prefix, path, color)
     )
 end
 
--- Logo 主体
+-- Logo body
 local function render_logo()
     if not opts.enabled then
         wipe_osd()
@@ -161,7 +161,7 @@ local function render_logo()
     local display_h = 310
     local display_w = display_h * aspect
 
-    -- 与 osc.lua 原版 Logo 尺寸及居中计算一致
+    -- Same as osc.lua original logo size and centering
     local logo_size = 1800 / 32
 
     local icon_x = (display_w - logo_size) / 2
@@ -175,45 +175,45 @@ local function render_logo()
 
     local ass = assdraw.ass_new()
 
-    -- 坐标中心：900, 900
-    -- 原图颜色经过 ASS BGR 顺序转换
+    -- Center coordinates: 900, 900
+    -- Original image colors converted to ASS BGR order
 
-    -- 1. 外层紫色圆环
+    -- 1. Outer purple ring
     add_shape(
         ass, prefix,
         circle(900, 900, 828),
         "F7648B"
     )
 
-    -- 2. 深黑紫色边缘
+    -- 2. Dark purple edge
     add_shape(
         ass, prefix,
         circle(900, 900, 762),
         "200610"
     )
 
-    -- 3. 唱片主体
+    -- 3. Disc body
     add_shape(
         ass, prefix,
         circle(900, 900, 745),
         "461527"
     )
 
-    -- 4. 中心圆形深色边框
+    -- 4. Center dark circular border
     add_shape(
         ass, prefix,
         circle(900, 900, 430),
         "200610"
     )
 
-    -- 5. 中心浅紫色圆形
+    -- 5. Center light purple circle
     add_shape(
         ass, prefix,
         circle(900, 900, 390),
         "F7C1D4"
     )
 
-    -- 6. 播放按钮外框
+    -- 6. Play button outer frame
     local triangle_outer =
         "m 735 700 " ..
         "b 735 650 765 630 810 655 " ..
@@ -228,7 +228,7 @@ local function render_logo()
         "200610"
     )
 
-    -- 7. 播放按钮内部
+    -- 7. Play button interior
     local triangle_inner =
         "m 775 735 " ..
         "b 775 715 785 710 805 720 " ..
@@ -243,9 +243,9 @@ local function render_logo()
         "F7648B"
     )
 
-    -- 8. 左上角高光
+    -- 8. Top-left highlight
     local highlight =
-        "m 340 470 " .. -- 起点向内收缩 (原 300 450)
+        "m 340 470 " .. -- Starting point moved inward (original 300 450)
         "b 340 440 350 410 370 385 " ..
         "b 420 320 500 260 580 230 " ..
         "b 615 215 640 220 650 235 " ..
@@ -275,35 +275,35 @@ local function render_logo()
     )
 end
 
--- 清理
+-- Cleanup
 local function render_wipe()
     wipe_osd()
 end
 
--- 状态更新
+-- State update
 local function update()
     render_logo()
 end
 
--- 空闲状态
+-- Idle state
 mp.observe_property(
     "idle-active",
     "bool",
     update
 )
 
--- 窗口尺寸变化
+-- Window size changes
 mp.observe_property(
     "osd-dimensions",
     "native",
     update
 )
 
--- 播放状态变化
+-- Playback state changes
 mp.register_event("file-loaded", render_wipe)
 mp.register_event("end-file", update)
 
--- 手动开关
+-- Manual toggle
 mp.add_key_binding(
     "Ctrl+l",
     "toggle-logo",
@@ -313,7 +313,7 @@ mp.add_key_binding(
     end
 )
 
--- 脚本退出
+-- Script shutdown
 mp.register_event("shutdown", render_wipe)
 
 mp.msg.info("Custom Logo loaded")

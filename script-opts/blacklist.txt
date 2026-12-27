@@ -1,4 +1,4 @@
-# 弹幕屏蔽词文件，支持正则表达式
+# Danmaku blocklist, one pattern per line (supports Lua regex)
 
 来了
 一刷

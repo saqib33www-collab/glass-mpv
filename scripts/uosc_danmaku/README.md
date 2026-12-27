@@ -1,6 +1,6 @@
 # uosc_danmaku
 
-在MPV播放器中加载弹弹play弹幕，基于 uosc UI框架和弹弹play API的mpv弹幕扩展插件
+Load DanDanPlay danmaku in mpv, a danmaku extension based on the uosc UI framework and DanDanPlay API
 
 > [!WARNING]
 > Release1.2.0及Release1.2.0之前的发行版，都由于弹弹play接口使用政策改版，部分功能无法使用。如果发现插件功能异常，比如搜索弹幕总是显示无结果，请拉取或下载主分支最新源代码；或下载[最新发行版](https://github.com/Tony15246/uosc_danmaku/releases/latest)
@@ -13,7 +13,7 @@
 > 
 > 欲启用此支持mpv最低版本要求：0.39.0
 
-## 项目简介
+## Introduction
 
 插件具体效果见演示视频：
 
@@ -95,7 +95,7 @@
 - [特别感谢](#特别感谢)
 - [相关项目](#相关项目)
 
-## 安装
+## Installation
 
 ### 下载
 
@@ -1083,7 +1083,7 @@ blacklist_path=
 - `user-data/uosc_danmaku/danmaku-switch-on`
     从`user-data/uosc_danmaku/danmaku-switch-on`属性中可以获取到表示当前弹幕开关状态的布尔值，具体用法可以参考[此issue](https://github.com/Tony15246/uosc_danmaku/issues/362)
 
-## 常见问题
+## FAQ
 
 ### 来自弹弹play的弹幕源问题如何从根源进行调整解决
 

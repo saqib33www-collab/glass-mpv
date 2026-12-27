@@ -156,7 +156,7 @@ end
 
 local function save_output_and_load(output_table, source_url)
     if #output_table == 0 then
-        show_message('未获取到任何弹幕', 3)
+        show_message('No danmaku received', 3)
         return
     end
     local final_json_str = utils.format_json(output_table)
@@ -164,7 +164,7 @@ local function save_output_and_load(output_table, source_url)
     load_danmaku(true)
 end
 
--- 辅助函数：构造 curl 参数
+-- Helper: build curl args
 local function build_args_for_server(server, referer)
     local headers = {
         'Referer: ' .. (referer or ''),
@@ -178,10 +178,10 @@ local function build_args_for_server(server, referer)
     return args
 end
 
--- 辅助函数：处理单个分段的响应并解压解析
+-- Helper: handle one segment response, decompress and parse
 local function handle_server_response(server, err, out, output_table, servers, referer)
     if err then
-        msg.warn('请求弹幕段失败: ' .. tostring(server) .. ' 错误: ' .. tostring(err))
+        msg.warn('Failed to request danmaku segment: ' .. tostring(server) .. ' error: ' .. tostring(err))
         return
     end
 
@@ -193,31 +193,31 @@ local function handle_server_response(server, err, out, output_table, servers, r
     if type(server) == 'table' and server.zfile and utils.file_info(server.zfile) then
         local content, derr = try_decompress_file(server.zfile)
         if not content then
-            msg.warn('文件解压失败: ' .. tostring(server.url) .. ' 错误: ' .. tostring(derr))
+            msg.warn('Failed to decompress file: ' .. tostring(server.url) .. ' error: ' .. tostring(derr))
             os.remove(server.zfile)
             return
         end
         if not content or content == '' then
-            msg.warn('文件解压后为空: ' .. tostring(server.url))
+            msg.warn('Decompressed file is empty: ' .. tostring(server.url))
             os.remove(server.zfile)
             return
         end
         if type(content) == 'string' and content:find('<') then
             parse_xml_and_append(content, output_table, #servers)
         else
-            msg.warn('无法解析弹幕段内容: ' .. tostring(server.url))
+            msg.warn('Could not parse danmaku segment content: ' .. tostring(server.url))
         end
         os.remove(server.zfile)
         return
     end
-    msg.warn('无法处理弹幕段响应: ' .. tostring(server))
+    msg.warn('Could not handle danmaku segment response: ' .. tostring(server))
 end
 
--- 辅助函数：处理已知 tvid 的主流程
+-- Helper: main flow for known tvid
 local function process_iqiyi_with_tvid(tvid, url, callback)
     get_video_info(tvid, function(videoInfo)
         if not videoInfo then
-            show_message('获取爱奇艺视频信息失败', 3)
+            show_message('Failed to get iQIYI video info', 3)
             callback(false)
             return
         end
@@ -274,14 +274,14 @@ function load_danmaku_for_iqiyi(path, callback)
     callback = callback or function() end
     local url = path or mp.get_property('stream-open-filename', '')
     if not url or url == '' then
-        msg.error('无有效 URL')
+        msg.error('No valid URL')
         callback(false)
         return
     end
 
     get_tvid_from_url(url, function(tvid)
         if not tvid then
-            show_message('获取爱奇艺 tvid 失败', 3)
+            show_message('Failed to get iQIYI tvid', 3)
             callback(false)
             return
         end

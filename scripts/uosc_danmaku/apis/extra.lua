@@ -29,7 +29,7 @@ local function load_extra_danmaku(url, episode, number, class, id, site, title, 
 
     ENABLED = true
     DANMAKU.anime = title .. " (" .. year .. ")"
-    DANMAKU.episode = "第" .. episode .. "话"
+    DANMAKU.episode = "Episode " .. episode
     DANMAKU.source = site
     DANMAKU.extra = {
         id = id,
@@ -70,13 +70,13 @@ local function query_tmdb(title, class, menu)
 
     local data = utils.parse_json(res.stdout)
     if not res.status or res.status ~= 0 or not data.results or #data.results == 0 then
-        local message = "获取 tmdb 中文数据失败"
+        local message = "Failed to fetch TMDB Chinese metadata"
         if uosc_available then
             update_menu_uosc(menu.type, menu.title, message, menu.footnote, menu.cmd, title)
         else
             show_message(message, 3)
         end
-        msg.error("获取 tmdb 中文数据失败：" .. res.stdout)
+        msg.error("Failed to fetch TMDB Chinese metadata: " .. res.stdout)
     else
         if class == "tv" then
             return data.results[1].name
@@ -202,7 +202,7 @@ local function get_episodes_v2(cat, id, site)
 
     local parsed = utils.parse_json(res.stdout)
     if not parsed then
-        msg.warn("episodesv2: 解析返回失败: " .. (res.stdout or ""))
+        msg.warn("episodesv2: failed to parse response: " .. (res.stdout or ""))
         return nil
     end
 
@@ -226,10 +226,10 @@ local function get_episodes_v2(cat, id, site)
 end
 
 function get_details(class, id, site, title, year, number, episodenum)
-    local message = episodenum and "查询弹幕中..." or "加载数据中..."
+    local message = episodenum and "Fetching danmaku..." or "Loading data..."
     local menu_type = "menu_details"
-    local menu_title = "剧集信息"
-    local footnote = "使用 / 打开筛选"
+    local menu_title = "Episode Info"
+    local footnote = "Use / to filter"
     if uosc_available and not episodenum then
         update_menu_uosc(menu_type, menu_title, message, footnote, nil, nil, "spinner")
     else
@@ -280,25 +280,25 @@ function get_details(class, id, site, title, year, number, episodenum)
                 number = get_number(cat, id, site)
             end
             if not number or cat == 0 then
-                local message = "无结果"
+                local message = "No results"
                 if uosc_available and not episodenum then
                     update_menu_uosc(menu_type, menu_title, message, footnote)
                 else
                     show_message(message, 3)
                 end
-                msg.verbose("无结果")
+                msg.verbose("No results")
                 return
             end
 
             episode_rows = get_episodes_v1(cat, id, site, number)
             if not episode_rows or #episode_rows == 0 then
-                local message = "无结果"
+                local message = "No results"
                 if uosc_available and not episodenum then
                     update_menu_uosc(menu_type, menu_title, message, footnote)
                 else
                     show_message(message, 3)
                 end
-                msg.verbose("无结果")
+                msg.verbose("No results")
                 return
             end
         end
@@ -315,7 +315,7 @@ function get_details(class, id, site, title, year, number, episodenum)
         end
 
         table.insert(items, {
-            title = "← 返回搜索结果",
+            title = "← Back to search results",
             value = { "script-message-to", "uosc", "open-menu", latest_menu_anime },
             keep_open = false,
             selectable = true,
@@ -323,7 +323,7 @@ function get_details(class, id, site, title, year, number, episodenum)
 
         for _, ep in ipairs(episode_rows) do
             table.insert(items, {
-                title = "第" .. ep.index .. "集",
+                title = "Episode " .. ep.index,
                 hint = ep.index,
                 value = {
                     "script-message-to",
@@ -344,13 +344,13 @@ function get_details(class, id, site, title, year, number, episodenum)
             end)
         end
     else
-        local message = "无结果"
+        local message = "No results"
         if uosc_available and not episodenum then
             update_menu_uosc(menu_type, menu_title, message, footnote)
         else
             show_message(message, 3)
         end
-        msg.verbose("无结果")
+        msg.verbose("No results")
     end
 end
 
@@ -369,13 +369,13 @@ local function search_query(query, class, menu)
     })
 
     if not res.status or res.status ~= 0 then
-        local message = "无结果"
+        local message = "No results"
         if uosc_available then
             update_menu_uosc(menu.type, menu.title, message, menu.footnote, menu.cmd, query)
         else
             show_message(message, 3)
         end
-        msg.verbose("无结果")
+        msg.verbose("No results")
         return
     end
 
@@ -400,7 +400,7 @@ local function search_query(query, class, menu)
                     if item.playlinks[source_id] then
                         table.insert(items, {
                             title = item.titleTxt,
-                            hint = item.cat_name .. " | " .. item.year .. " | 来源：" .. source_name,
+                            hint = item.cat_name .. " | " .. item.year .. " | Source: " .. source_name,
                             value = {
                                 "script-message-to",
                                 mp.get_script_name(),
@@ -424,13 +424,13 @@ local function search_query(query, class, menu)
             end)
         end
     else
-        local message = "无结果"
+        local message = "No results"
         if uosc_available then
             update_menu_uosc(menu.type, menu.title, message, menu.footnote, menu.cmd, query)
         else
             show_message(message, 3)
         end
-        msg.verbose("无结果")
+        msg.verbose("No results")
     end
 end
 
@@ -438,11 +438,11 @@ function query_extra(name, class)
     local name = name:gsub("%s*%(%d-%)%s*$", "")
     local title = nil
     local class = class and class:lower()
-    local message = "加载数据中..."
+    local message = "Loading data..."
     local menu = {
         type = "menu_anime",
-        title = "在此处输入番剧名称",
-        footnote = "使用enter或ctrl+enter进行搜索"
+        title = "Enter anime name here",
+        footnote = "Press Enter or Ctrl+Enter to search"
     }
     menu.cmd = { "script-message-to", mp.get_script_name(), "search-anime-event" }
     if uosc_available then
@@ -458,7 +458,7 @@ function query_extra(name, class)
 
 
     if options.tmdb_api_key == "" or #Base64.decode(options.tmdb_api_key) < 32 then
-        local message = "请正确设置 tmdb_api_key 或尝试使用中文搜索"
+        local message = "Please configure tmdb_api_key correctly or try searching in Chinese"
         if uosc_available then
             update_menu_uosc(menu.type, menu.title, message, menu.footnote, menu.cmd, name)
         else
@@ -489,7 +489,7 @@ mp.register_script_message("get-extra-event", function(cat, id, playlink, source
             playlink = playlink:gsub("%?bsource=360ogvys$","")
         end
         DANMAKU.anime = title .. " (" .. year .. ")"
-        DANMAKU.episode = "电影"
+        DANMAKU.episode = "Movie"
         DANMAKU.source = source_id
         write_history()
         add_danmaku_source(playlink, true)

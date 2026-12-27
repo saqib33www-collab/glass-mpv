@@ -225,7 +225,7 @@ end
 
 function hex_to_int_color(hex_color)
     -- 移除颜色代码中的'#'字符
-    hex_color = hex_color:sub(2)  -- 只保留颜色代码部分
+    hex_color = hex_color:sub(2)  -- Keep only the color code part
     if not hex_color:match("^%x%x%x%x%x%x$") then
         return 16777215
     end
@@ -477,12 +477,12 @@ end
 
 --读history 和 写history
 function read_file(file_path)
-    local file = io.open(file_path, "r") -- 打开文件，"r"表示只读模式
+    local file = io.open(file_path, "r") -- Open file in read mode
     if not file then
         return nil
     end
-    local content = file:read("*all") -- 读取文件所有内容
-    file:close()                      -- 关闭文件
+    local content = file:read("*all") -- Read file所有内容
+    file:close()                      -- Close file
     return content
 end
 
@@ -510,7 +510,7 @@ function write_json_file(file_path, data)
     if not file then
         return
     end
-    file:write(utils.format_json(data)) -- 将 Lua 表转换为 JSON 并写入
+    file:write(utils.format_json(data)) -- Convert Lua table to JSON and write
     file:close()
 end
 

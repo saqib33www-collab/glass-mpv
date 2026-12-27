@@ -20,15 +20,15 @@ local function realtime_position_text(event, pos, displayarea)
     end
 
     local x1, y1, x2, y2 = unpack(event.move)
-    -- 计算移动的时间范围
+    -- Calculate movement time range
     local duration = event.end_time - event.start_time  --mean: options.scrolltime
-    local progress = (pos - event.start_time) / duration  -- 移动进度 [0, 1]
+    local progress = (pos - event.start_time) / duration  -- Movement progress [0, 1]
 
-    -- 计算当前坐标
+    -- Calculate current coordinates
     local current_x = tonumber(x1 + (x2 - x1) * progress)
     local current_y = tonumber(y1 + (y2 - y1) * progress)
 
-    -- 移除 \move 标签并应用当前坐标
+    -- Remove \move tag and apply current coordinates
     local clean_text = event.text:gsub("\\move%(.-%)", "")
     if current_y > displayarea then return end
     if event.style ~= "SP" and event.style ~= "MSG" then
@@ -86,7 +86,7 @@ function render(pos_arg)
         local event = COMMENTS[i]
         if not event then break end
 
-        if event.start_time > pos then break end  -- 后续弹幕提前退出
+        if event.start_time > pos then break end  -- Exit early for later danmaku
         if event.end_time >= pos then
             local text = realtime_position_text(event, pos, height * options.displayarea)
             if text then

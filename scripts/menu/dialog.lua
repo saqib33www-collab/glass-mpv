@@ -10,7 +10,7 @@ local o = {
     subtitle_exts = '*.srt;*.ass;*.idx;*.sub;*.sup;*.txt;*.ssa;*.smi;*.mks',
     playlist_exts = '*.m3u;*.m3u8;*.pls;*.cue',
 }
--- 修改这里，读取 dialog_config.conf
+-- Edit here to read dialog_config.conf
 opts.read_options(o, 'dialog_config')
 
 local menu_native = 'menu'

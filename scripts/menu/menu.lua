@@ -5,7 +5,7 @@ local opts = require('mp.options')
 local utils = require('mp.utils')
 
 ------------------------------------------------------------
--- 默认配置（每次 reload 都从这份默认值重新开始）
+-- Default config (reset to these values on each reload)
 ------------------------------------------------------------
 local o_defaults = {
     font = '',
@@ -66,16 +66,16 @@ local o_defaults = {
     shortcut_right_gap = 4,
     playlist_shortcut_right_gap = 4,
     arrow_width = 32,
-    arrow_font_ratio = 1.48,  -- 箭头字号 = 正文字号 × 该比例（原 43 / 29 ≈ 1.48）
+    arrow_font_ratio = 1.48,  -- Arrow font size = text font size × this ratio (original 43 / 29 ≈ 1.48)
     arrow_char = '›',
     submenu_gap = 7,
     screen_margin = 11,
     min_width = 270,
     max_width = 1000,
-    flatten_menu = true, -- 是否平铺显示多级菜单；空间不足时自动压缩面板宽度
+    flatten_menu = true, -- Flatten multi-level menus; compress panel width automatically when space is tight
     max_visible_rows = 0,
     scroll_threshold = 0.80,
-    sorting_loading_threshold = 140, -- 播放列表超过此条数才显示排序 loading
+    sorting_loading_threshold = 140, -- Show sorting loading indicator only when playlist exceeds this count
     scrollbar_width = 9,
     scrollbar_gap = 0,
     scrollbar_min_thumb = 36,
@@ -189,14 +189,14 @@ local items = {}
 local items_dirty = true
 local open_path = {}
 local rects = {}
--- 缓存菜单静态测量结果；鼠标悬停时无需反复扫描整份长播放列表。
+-- Cache static menu measurements; no need to rescan the whole long playlist on mouse hover.
 local measure_cache = setmetatable({}, { __mode = 'k' })
 local function clear_measure_cache()
     measure_cache = setmetatable({}, { __mode = 'k' })
 end
 local hover_level, hover_index = nil, nil
 local hover_sort_level = nil
--- 播放列表排序状态：分批执行以便 loading 动画和菜单重绘有机会运行。
+-- Playlist sort state: run in batches so loading animation and menu redraw can run.
 local sorting_playlist = false
 local sorting_playlist_level = nil
 local sorting_show_loading = false
@@ -207,7 +207,7 @@ local sorting_spinner_glyphs = {
 }
 local selected_level, selected_index = 1, nil
 local anchor_x, anchor_y = nil, nil
-local flatten_direction = 'right' -- 菜单初始唤起方向：right 或 left
+local flatten_direction = 'right' -- Initial menu open direction: right or left
 local key_bindings = {}
 local scroll_offsets = {}
 local geometry_timer = nil
@@ -583,7 +583,7 @@ local function menu_glass_update()
             vh = math.max(1, vh - mt - mb)
         end
 
-        -- 画面旋转90、180、270度时会出现镜像显示问题
+        -- Mirroring issue occurs when rotated 90/180/270 degrees
         local rotation = mp.get_property_number('video-rotate', 0) % 360
         local flip_x = rotation == 90 or rotation == 180
         local flip_y = rotation == 180 or rotation == 270
@@ -641,7 +641,7 @@ local function menu_glass_update()
         return
     end
     
-    -- 关闭模糊逻辑
+    -- Disable blur logic
     if not menu_glass.loaded then return end
     send('glsl-shader-opts', 'append', 'mng_on=0')
     if not menu_glass.unload_timer then
@@ -695,15 +695,15 @@ local function uosc_scale_factor()
     return hidpi * base
 end
 
--- 实际行高（像素）= menu_item_height × hidpi × (全屏 ? scale_fullscreen : scale)
+-- Actual row height (px) = menu_item_height × hidpi × (fullscreen ? scale_fullscreen : scale)
 local function resolve_item_height()
     local baseline = tonumber(o.menu_item_height) or 36
     if baseline <= 0 then baseline = 36 end
     return baseline * uosc_scale_factor()
 end
 
--- 布局比例因子 = 实际行高 / uosc 36px 基准。
--- o_defaults 中所有像素常量（padding、arrow_width 等）均按 36px 基准书写。
+-- Layout scale factor = actual row height / uosc 36px baseline.
+-- All pixel constants in o_defaults (padding, arrow_width, etc.) are based on 36px.
 local function ui_scale()
     local s = resolve_item_height() / BASE_ROW_HEIGHT
     if platform == 'darwin' then
@@ -712,7 +712,7 @@ local function ui_scale()
     return s
 end
 
--- 当前行高（像素），直接等于实际行高。
+-- Current row height (px), equal to actual row height.
 local function current_row_height()
     return resolve_item_height()
 end
@@ -729,7 +729,7 @@ local function current_font_size()
         * menu_font_scale_factor()
 end
 
--- 箭头字号 = 正文字号 × arrow_font_ratio
+-- Arrow font size = text font size × arrow_font_ratio
 local function current_arrow_font_size()
     return current_font_size() * (tonumber(o.arrow_font_ratio) or 1.48)
 end
@@ -794,7 +794,7 @@ local function draw_line(x1,y1,x2,y2,color,alpha,width)
     return draw_path(p,color,alpha,width or 1,0)
 end
 
--- 传入的 size 是最终像素字号，内部不再乘任何缩放因子。
+-- The passed size is the final pixel font size; no internal scaling factor applied.
 local function text_tag(x,y,text,color,size,align,bold,italic,alpha)
     local fn = o.font or ''
     local b = bold == nil and o.bold or bold
@@ -989,7 +989,7 @@ local function measure(list, ow, oh, level)
     local sr_gap = math.max(0, tonumber(o.shortcut_right_gap) or 0) * scale
     local playlist_header = get_playlist_header(list, level)
 
-    -- 这些参数决定列表宽度和行布局；列表内容变化时由快照更新逻辑清空缓存。
+    -- These params determine list width and row layout; cache is cleared by snapshot refresh when content changes.
     local cache_key = table.concat({
         tostring(level), tostring(ow), tostring(oh), tostring(scale),
         tostring(fs), tostring(current_row_height()), tostring(px), tostring(o.padding_y),
@@ -1015,8 +1015,8 @@ local function measure(list, ow, oh, level)
                 if state_has(it,'checked') then w = w + 20*scale end
                 
                 if shortcut ~= '' then
-                    -- 【优化点】：如果存在右侧信息，优先保证标题至少有 160px（按缩放）的显示空间
-                    -- 如果标题本身小于这个值，则按实际宽度计算
+                    -- [Optimization]: If right-side info exists, reserve at least 160px (scaled) for the title first
+                    -- If the title itself is smaller, use its actual width
                     local min_title_w = math.max(title_w, 160 * scale) 
                     w = min_title_w + px*2 + child_indent + gap + text_width(shortcut) + sr_gap
                 end
@@ -1119,8 +1119,8 @@ local function hit_test(x,y)
                 local sb_left = r.x + r.w - r.padding_x - sbg - sbw
                 if x >= sb_left - sbg and x <= r.x + r.w then return level,nil end
             end
-            -- layout 按 y 顺序排列；用二分查找定位鼠标所在行，
-            -- 避免每次鼠标移动都从头扫描整个播放列表。
+            -- Layout is ordered by y; use binary search to locate the hovered row,
+            -- avoiding a full playlist scan on every mouse move.
             local layout = r.layout or {}
             local content_y = ly + (r.scroll_offset or 0)
             local lo, hi = 1, #layout
@@ -1237,18 +1237,18 @@ local function draw_menu(list,x,y,level,ow,oh,w,h,layout,scale,meta)
         if sort_rect then
             if sorting_show_loading and sorting_playlist_level == level then
                 local spinner = sorting_spinner_glyphs[sorting_spinner_frame] or sorting_spinner_glyphs[1]
-                -- Loading 与播放列表标题使用相同字体大小和常规文字颜色。
+                -- Loading uses the same font size and normal text color as the playlist title.
                 out[#out+1] = text_tag(spinner_x, header_y, spinner, o.text, fs, '5')
             end
             local sort_hover = hover_sort_level == level and not sorting_playlist
             if sort_hover then
-                -- 排序按钮 hover 背景保持正方形，居中显示。
+                -- Sort button hover background stays square and centered.
                 local hm_x = math.max(0, tonumber(o.hover_margin_x or 1) * scale)
                 local hm_y = math.max(0, tonumber(o.hover_margin_y or 0) * scale)
                 local hover_size = math.min(sort_rect.h * 0.80, sort_rect.w * 0.80)
                 local hover_x = sort_rect.x + (sort_rect.w - hover_size) / 2
                 local hover_y = sort_rect.y + (sort_rect.h - hover_size) / 2
-                -- 固定小圆角 4px。
+                -- Fixed small corner radius 4px.
                 local hover_radius = 4 * scale
                 out[#out+1] = draw_path(round_rect(
                     hover_x, hover_y, hover_size, hover_size, hover_radius
@@ -1266,8 +1266,8 @@ local function draw_menu(list,x,y,level,ow,oh,w,h,layout,scale,meta)
         out[#out+1] = draw_line(header_x, line_y, line_right, line_y, o.separator, 110, sep_w)
     end
 
-    -- 通过二分查找找到第一个与可视区域相交的行，
-    -- 绘制时只遍历屏幕内的行，不再扫描整个长列表。
+    -- Binary-search for the first row intersecting the visible area,
+    -- and draw only on-screen rows instead of scanning the whole long list.
     local visible_top = content_top - y + scroll_offset
     local visible_bottom = content_bottom - y + scroll_offset
     local first_visible = 1
@@ -1347,16 +1347,16 @@ local function draw_menu(list,x,y,level,ow,oh,w,h,layout,scale,meta)
                     if shortcut ~= '' then shortcut_right_x = right_edge - shortcut_right_gap end
                 end
 
-                -- 【优化点】：重新分配标题和右侧信息的宽度
+                -- [Optimization]: Reallocate width between title and right-side info
                 local display_shortcut = shortcut
                 local shortcut_display_w = 0
                 if shortcut ~= '' and shortcut_right_x then
                     local title_w = text_width(title)
                     local available_total_w = shortcut_right_x - left_x - o.shortcut_gap * scale
                     
-                    -- 优先保证标题。如果标题长度超过可用空间的 60%，或者空间非常局促
+                    -- Prioritize the title. If title exceeds 60% of available space, or space is very tight
                     if title_w > available_total_w * 0.6 then
-                        -- 尝试给右侧信息留一点空间，如果连省略号都放不下，就直接隐藏右侧信息
+                        -- Try to leave some space for right-side info; hide it if even ellipsis does not fit
                         local max_shortcut_w = available_total_w - title_w
                         if max_shortcut_w < text_width("...") then
                             display_shortcut = "" 
@@ -1368,7 +1368,7 @@ local function draw_menu(list,x,y,level,ow,oh,w,h,layout,scale,meta)
                             right_edge = shortcut_right_x - shortcut_display_w - o.shortcut_gap * scale
                         end
                     else
-                        -- 空间充足，正常截断
+                        -- Enough space, truncate normally
                         display_shortcut = truncate_text(shortcut, available_total_w - title_w)
                         shortcut_display_w = text_width(display_shortcut)
                         right_edge = shortcut_right_x - shortcut_display_w - o.shortcut_gap * scale
@@ -1522,7 +1522,7 @@ render = function()
         if normalize_menu(root) == 0 then clear(); return end
     end
 
-    -- 测量当前打开路径上的所有面板。
+    -- Measure all panels on the currently open path.
     local panels = {}
     local panel_count = #open_path + 1
     local lists = { root }
@@ -1564,14 +1564,14 @@ render = function()
     end
 
     if o.flatten_menu and panel_count > 1 then
-        -- 根菜单固定在唤起时的位置，不随子菜单开合而移动。
+        -- Root menu stays fixed at its open position; it does not move when submenus open/close.
         local available
 
         if flatten_direction == 'left' then
-            -- 根菜单在右侧，子菜单向左展开。
+            -- Root menu is on the right, submenus expand left.
             available = x + rw - margin
         else
-            -- 根菜单在左侧，子菜单向右展开。
+            -- Root menu is on the left, submenus expand right.
             available = ow - margin - x
         end
 
@@ -1580,7 +1580,7 @@ render = function()
         local overflow = chain_width - available
 
         if overflow > 0 then
-            -- 第一优先级：优先压缩最后一级到 min_width。
+            -- Priority 1: compress the last level to min_width first.
             local last = panels[panel_count]
             local min_w = (tonumber(o.min_width) or 270) * last.scale
 
@@ -1592,8 +1592,8 @@ render = function()
             last.w = last.w - reduction
             overflow = overflow - reduction
 
-            -- 第二优先级：所有层级平均压缩。
-            -- 极端情况下允许低于 min_width，但不低于 1px。
+            -- Priority 2: compress all levels evenly.
+            -- In extreme cases allow below min_width, but not below 1px.
             while overflow > 0.01 do
                 local active = 0
 
@@ -1620,7 +1620,7 @@ render = function()
                 overflow = overflow - reduced
             end
 
-            -- 使用压缩后的实际宽度重新计算总宽度。
+            -- Recalculate total width using compressed actual widths.
             chain_width = gap_total
 
             for _, panel in ipairs(panels) do
@@ -1742,7 +1742,7 @@ local function set_osc_visibility(enable)
 
     if enable then
         if not osc_state_saved then
-            -- 兜底：确保 ModernZ 不停留在 never
+            -- Fallback: ensure ModernZ does not stay in never
             local mz = mp.get_property_native('user-data/osc/visibility')
             if mz == 'never' and last_modernz_visibility and last_modernz_visibility ~= 'never' then
                 pcall(mp.commandv, 'script-message-to', 'modernz',
@@ -1847,16 +1847,16 @@ local function activate_selected()
     local ok, err = pcall(mp.command, cmd)
     if not ok then
         msg.error('menu command failed: ' .. tostring(err))
-        mp.osd_message('菜单命令执行失败: ' .. tostring(err), 2)
+        mp.osd_message('Menu command failed: ' .. tostring(err), 2)
     end
 end
 
--- 前置声明：排序完成后需要刷新快照并重算当前打开的播放列表滚动位置。
+-- Forward declaration: after sorting, refresh snapshot and recalculate scroll of the open playlist.
 local refresh_menu_snapshot
 local recompute_open_playlist_scrolls
 
 local function toggle_playlist_order(level)
-    -- 排序期间禁止再次触发，避免多个排序任务交错执行。
+    -- Prevent re-trigger during sorting to avoid interleaved sort tasks.
     if sorting_playlist then return false end
 
     local playlist = mp.get_property_native('playlist')
@@ -1877,7 +1877,7 @@ local function toggle_playlist_order(level)
     render()
 
     local dst = 0
-    -- 将排序拆成每批 20 次移动，批次之间让出事件循环，让 loading 有机会刷新动画
+    -- Split sorting into batches of 20 moves, yielding between batches so loading can animate
     local batch_size = 20
     local function finish_sort(success, err)
         sorting_playlist = false
@@ -1911,14 +1911,14 @@ local function toggle_playlist_order(level)
         end
 
         if dst <= n - 2 then
-            -- 让出事件循环，loading 可持续转动，菜单也能响应重绘。
+            -- Yield event loop so loading keeps spinning and menu can redraw.
             mp.add_timeout(0, process_batch)
         else
             finish_sort(true)
         end
     end
 
-    -- 先让界面显示 loading，再开始第一批移动。
+    -- Show loading first, then start the first batch of moves.
     mp.add_timeout(0, process_batch)
     return true
 end
@@ -2015,7 +2015,7 @@ local function on_mouse_move()
     local x,y=get_mouse()
     local l,i,part=hit_test(x,y)
 
-    -- 排序按钮没有菜单项 index，必须单独处理鼠标悬停并触发重绘。
+    -- Sort button has no menu item index; handle hover and redraw separately.
     if part == 'playlist-sort' then
         if hover_sort_level ~= l then
             hover_sort_level = l
@@ -2108,12 +2108,12 @@ local function display_menu()
 
     local sow, soh = get_osd()
 
-    -- 只在唤起时判断一次方向。
+    -- Determine direction only once when opened.
     flatten_direction =
         (o.flatten_menu and sow and mx and mx > sow / 2)
         and 'left' or 'right'
 
-    -- 唤起时固定根菜单坐标，鼠标悬停时不再重新计算。
+    -- Fix root menu position on open; do not recalculate on hover.
     if sow and soh and o.flatten_menu then
         local root_w = measure(items, sow, soh, 1)
         local margin = o.screen_margin * ui_scale()
@@ -2181,7 +2181,7 @@ end
 local function show()
     if show_timer then show_timer:kill(); show_timer=nil end
 
-    -- 先立即读取一次动态菜单快照；数据已就绪时直接显示，避免固定等待 30ms。
+    -- Read a dynamic menu snapshot immediately; show directly when ready, avoiding fixed 30ms wait.
     local snapshot_ok = refresh_menu_snapshot()
     local ready = snapshot_ok and type(items)=='table' and #items>0 and first_selectable(items) ~= nil
     if ready then
@@ -2189,7 +2189,7 @@ local function show()
         return
     end
 
-    -- 数据尚未就绪时，沿用原有 30ms 首次等待及 50ms 间隔重试兜底。
+    -- If not ready, fall back to original 30ms initial wait and 50ms retry interval.
     schedule_show_retry(1)
 end
 
@@ -2464,7 +2464,7 @@ local function open_windows_primary(multi, folder, save, default_name, src)
             '}'
         }, '\n')
     elseif save then
-        -- 清洗并分离扩展名
+        -- Clean and separate extension
         local raw = tostring(default_name or 'file')
         raw = raw:gsub('["\']', ''):gsub('[\\/:%*%?<>|]', '_'):gsub('%.+$', '')
         local stem, ext = raw:match('^(.*)%.([%w]+)$')
@@ -2472,7 +2472,7 @@ local function open_windows_primary(multi, folder, save, default_name, src)
         stem = (stem .. os.date("_%Y%m%d_%H%M%S")):gsub('\\', '\\\\')
         local ext_lower = ext and ext:lower()
 
-        -- 用调用方的 filters 拼 Filter，并把匹配后缀的那段提到最前
+        -- Build Filter from caller filters and move matching-suffix segment to front
         local filter = 'All Files (*.*)|*.*'
         local segs = {}
         for _, f in ipairs(get_filters()) do
@@ -2537,7 +2537,7 @@ local function open_windows_primary(multi, folder, save, default_name, src)
         }, '\n')
     end
 
-    -- 执行 PowerShell 脚本
+    -- Execute PowerShell script
     local ok_call, res = pcall(utils.subprocess, {
         args = {'powershell', '-NoProfile', '-Command', script},
         cancellable = false,
@@ -2545,13 +2545,13 @@ local function open_windows_primary(multi, folder, save, default_name, src)
 
     if was_ontop then mp.set_property_native("ontop", true) end
 
-    -- 容错检查
+    -- Fault-tolerance check
     if not ok_call then return false, tostring(res) end
     if not res or res.status ~= 0 then 
         return false, (res and res.stderr) or ('subprocess exited with status ' .. tostring(res and res.status or 'unknown')) 
     end
 
-    -- 解析返回的路径并回调
+    -- Parse returned path and callback
     local paths = split_lines(res.stdout or '')
     if #paths == 0 then return true, nil end
 
@@ -2622,7 +2622,7 @@ open_windows_legacy = function(multi,folder,save,default_name,src)
     table.insert(common,1,'Set-StrictMode -Version 2.0')
     local script=table.concat(common,'\n')..'\n'..table.concat(body,'\n')..'\n'
     run_windows_ps1(script,function(out,err)
-        if err then msg.error('dialog: '..tostring(err));mp.osd_message('打开文件对话框失败: '..tostring(err),3);return end
+        if err then msg.error('dialog: '..tostring(err));mp.osd_message('Failed to open file dialog: '..tostring(err),3);return end
         local paths=split_lines(out)
         if #paths==0 then return end
         if folder or save then
@@ -2654,7 +2654,7 @@ local function open_macos(multi,folder,save,default_name,src)
         code='set picked to choose file with prompt "Open"\nreturn POSIX path of picked'
     end
     submit_async({osascript,'-e',code},function(out,err)
-        if err then mp.osd_message('文件对话框: '..tostring(err),3);return end
+        if err then mp.osd_message('File dialog: '..tostring(err),3);return end
         local paths=split_lines(out)
         if #paths==0 then return end
         if folder or save then reply(src,save and 'dialog-save-reply' or 'dialog-open-folder-reply',paths[1])
@@ -2704,12 +2704,12 @@ end
 local function open_linux(multi,folder,save,default_name,src)
     local tool=linux_dialog_tool()
     if not tool then
-        mp.osd_message('Linux 文件对话框需要 zenity、kdialog 或 yad',4)
+        mp.osd_message('Linux file dialog requires zenity, kdialog, or yad',4)
         return
     end
     local args
     if tool=='zenity' or tool=='yad' then
-        args={tool,'--file-selection','--title='..(folder and '选择文件夹' or save and '保存文件' or '打开文件')}
+        args={tool,'--file-selection','--title='..(folder and 'Select folder' or save and 'Save file' or 'Open file')}
         if folder then args[#args+1]='--directory' end
         if save then args[#args+1]='--save';args[#args+1]='--confirm-overwrite' end
         if multi and not folder and not save then args[#args+1]='--multiple';args[#args+1]='--separator=\n' end
@@ -2726,7 +2726,7 @@ local function open_linux(multi,folder,save,default_name,src)
         end
     end
     submit_async(args,function(out,err)
-        if err then mp.osd_message('文件对话框: '..tostring(err),3);return end
+        if err then mp.osd_message('File dialog: '..tostring(err),3);return end
         local paths=split_lines((out or ''):gsub('%z','\n'))
         if #paths==0 then return end
         if folder or save then reply(src,save and 'dialog-save-reply' or 'dialog-open-folder-reply',paths[1])
@@ -2778,7 +2778,7 @@ local function windows_clipboard_get(src)
     local ps = windows_ps_executable()
     if not ps then
         if was_ontop then mp.set_property_native('ontop', true) end
-        mp.osd_message('找不到 PowerShell，无法读取剪贴板',3)
+        mp.osd_message('PowerShell not found, cannot read clipboard',3)
         return
     end
 
@@ -2813,7 +2813,7 @@ try {
     if was_ontop then mp.set_property_native('ontop', true) end
     if not ok or not res or res.status ~= 0 then
         local err=(res and res.stderr) or 'subprocess failed'
-        mp.osd_message('读取剪贴板失败: '..tostring(err),3)
+        mp.osd_message('Failed to read clipboard: '..tostring(err),3)
         return
     end
 
@@ -2827,7 +2827,7 @@ local function windows_clipboard_set(text)
     local ps = windows_ps_executable()
     if not ps then
         if was_ontop then mp.set_property_native('ontop', true) end
-        mp.osd_message('找不到 PowerShell，无法设置剪贴板',3)
+        mp.osd_message('PowerShell not found, cannot write clipboard',3)
         return
     end
 
@@ -2837,7 +2837,7 @@ local function windows_clipboard_set(text)
     local ok_write,err=write_utf8_file(input_path,tostring(text or ''))
     if not ok_write then
         if was_ontop then mp.set_property_native('ontop', true) end
-        mp.osd_message('设置剪贴板失败: '..tostring(err),3)
+        mp.osd_message('Failed to write clipboard: '..tostring(err),3)
         return
     end
 
@@ -2869,7 +2869,7 @@ try {
 
     if not ok or not res or res.status ~= 0 then
         local err=(res and res.stderr) or 'subprocess failed'
-        mp.osd_message('设置剪贴板失败: '..tostring(err),3)
+        mp.osd_message('Failed to write clipboard: '..tostring(err),3)
         return
     end
 end
@@ -2936,12 +2936,12 @@ mp.register_script_message('clipboard/get',function(src)
     elseif command_exists('xsel') then
         args={'xsel','--clipboard','--output'}
     else
-        mp.osd_message('找不到剪贴板工具（wl-paste/xclip/xsel）',3)
+        mp.osd_message('No clipboard tool found (wl-paste/xclip/xsel)',3)
         return
     end
     submit_async(args,function(out,err)
         if not err then mp.commandv('script-message-to',src,'clipboard-get-reply',out or '')
-        else mp.osd_message('读取剪贴板失败: '..tostring(err),3) end
+        else mp.osd_message('Failed to read clipboard: '..tostring(err),3) end
     end)
 end)
 
@@ -2950,7 +2950,7 @@ mp.register_script_message('clipboard/set',function(text)
     local value=tostring(text):gsub('\xFD.-\xFE','')
     local ok,err=copy_text_to_clipboard(value)
     if not ok then
-        mp.osd_message('设置剪贴板失败: '..tostring(err),3)
+        mp.osd_message('Failed to write clipboard: '..tostring(err),3)
         msg.error('clipboard/set failed: '..tostring(err))
     end
 end)
