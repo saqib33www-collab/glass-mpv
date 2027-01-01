@@ -20,6 +20,20 @@ git clone https://github.com/saqib33www-collab/glass-mpv.git
 mpv --config-dir=./glass-mpv /path/to/video.mkv
 ```
 
+## Headphone play/pause (MPRIS)
+
+To control mpv with Bluetooth headset media buttons (play/pause/next/previous), install the mpv MPRIS plugin and make sure the Bluetooth MPRIS proxy is running:
+
+```bash
+# Arch Linux
+sudo pacman -S --needed mpv-mpris
+
+# Enable Bluetooth headset media-button bridge (user service)
+systemctl --user enable --now mpris-proxy
+```
+
+Restart mpv after installing the plugin so it loads the MPRIS script.
+
 ## Customizing
 
 - `custom-opts.conf`: uncomment `include = "~~/custom-opts.conf"` in `mpv.conf`, then put your own mpv options there so updates don't overwrite them.
